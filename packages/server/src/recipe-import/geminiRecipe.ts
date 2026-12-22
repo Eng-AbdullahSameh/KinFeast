@@ -112,7 +112,9 @@ const buildResponseSchema = (categoryIds: number[]) => ({
     },
     cooking_time_minutes: { type: "integer", minimum: 1, maximum: 2880 },
     servings: { type: "integer", minimum: 1, maximum: 100 },
-    category_id: { type: "integer", enum: categoryIds },
+    // The REST schema only takes string enums, so the category list travels in
+    // the prompt and the answer is checked against it below.
+    category_id: { type: "integer", description: `One of: ${categoryIds.join(", ")}` },
   },
   required: [
     "title",
@@ -288,7 +290,15 @@ export const extractRecipeFromTranscript = async (
     result = await requestGemini(FALLBACK_MODEL, prompt, schema);
   }
 
-  if (!result.ok) throw new RecipeExtractionError("GEMINI_FAILED");
+  if (!result.ok) {
+    console.error(
+      "[recipe-import] Gemini request failed:",
+      result.status,
+      result.message.slice(0, 300),
+    );
+
+    throw new RecipeExtractionError("GEMINI_FAILED");
+  }
 
   return normalizeRecipe(readJsonAnswer(result.payload), categories);
 };
