@@ -70,6 +70,7 @@ export const recipeForm = {
   importTextLabel: "Paste the recipe",
   importTextPlaceholder: "Paste the ingredients and steps, or a transcript.",
   importTextButton: "Extract from the text",
+  importing: "Reading...",
   importVideoLabel: "Video file",
   importVideoNote: "Video import is coming soon.",
   importFilledPage: "Filled from the recipe page.",

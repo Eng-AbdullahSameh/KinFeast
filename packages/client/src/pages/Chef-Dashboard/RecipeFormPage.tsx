@@ -115,9 +115,9 @@ function RecipeFormPage() {
 
   const [importLink, setImportLink] = useState("");
   const [importText, setImportText] = useState("");
-  const [importingKind, setImportingKind] = useState<"link" | "text" | null>(
-    null,
-  );
+  const [importingKind, setImportingKind] = useState<
+    "link" | "text" | "youtube" | null
+  >(null);
   const [importError, setImportError] = useState("");
   const [importServings, setImportServings] = useState<number | null>(null);
   const [importedSource, setImportedSource] = useState<"page" | "text" | null>(

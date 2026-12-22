@@ -70,6 +70,7 @@ export const recipeForm = {
   importTextLabel: "الصق نص الوصفة",
   importTextPlaceholder: "الصق المكوّنات والخطوات، أو نص الفيديو.",
   importTextButton: "استخراج من النص",
+  importing: "جارٍ القراءة...",
   importVideoLabel: "ملف فيديو",
   importVideoNote: "استيراد الفيديو قريباً.",
   importFilledPage: "تم الملء من صفحة الوصفة.",
