@@ -13,18 +13,43 @@
 const PLAYER_URL =
   "https://www.youtube.com/youtubei/v1/player?prettyPrint=false";
 
-const ANDROID_CLIENT = {
-  clientName: "ANDROID",
-  clientVersion: "20.10.38",
-  androidSdkVersion: 34,
-  osName: "Android",
-  osVersion: "14",
-  hl: "en",
-  gl: "US",
-};
+interface PlayerClient {
+  client: Record<string, string | number>;
+  userAgent: string;
+}
 
-const ANDROID_USER_AGENT =
-  "com.google.android.youtube/20.10.38 (Linux; U; Android 14) gzip";
+/**
+ * YouTube gates a video differently for each app it is asked as, so more than
+ * one is worth trying before a video is called unreadable.
+ */
+const PLAYER_CLIENTS: PlayerClient[] = [
+  {
+    client: {
+      clientName: "ANDROID",
+      clientVersion: "20.10.38",
+      androidSdkVersion: 34,
+      osName: "Android",
+      osVersion: "14",
+      hl: "en",
+      gl: "US",
+    },
+    userAgent: "com.google.android.youtube/20.10.38 (Linux; U; Android 14) gzip",
+  },
+  {
+    client: {
+      clientName: "ANDROID_VR",
+      clientVersion: "1.62.27",
+      androidSdkVersion: 32,
+      deviceModel: "Quest 3",
+      osName: "Android",
+      osVersion: "12",
+      hl: "en",
+      gl: "US",
+    },
+    userAgent:
+      "com.google.android.apps.youtube.vr.oculus/1.62.27 (Linux; U; Android 12; en_US; Quest 3; gzip)",
+  },
+];
 
 const REQUEST_TIMEOUT_MS = 15_000;
 const MAX_TRANSCRIPT_CHARACTERS = 120_000;
@@ -219,7 +244,10 @@ const buildCaptionUrl = (baseUrl: string, format: string): string => {
   return url.toString();
 };
 
-const readPlayer = async (videoId: string): Promise<PlayerResponse> => {
+const readPlayerWith = async (
+  videoId: string,
+  client: PlayerClient,
+): Promise<PlayerResponse | null> => {
   let response: Response;
 
   try {
@@ -227,12 +255,12 @@ const readPlayer = async (videoId: string): Promise<PlayerResponse> => {
       method: "POST",
       headers: {
         "content-type": "application/json",
-        "user-agent": ANDROID_USER_AGENT,
+        "user-agent": client.userAgent,
         "accept-language": "en-US,en;q=0.9",
         origin: "https://www.youtube.com",
       },
       body: JSON.stringify({
-        context: { client: ANDROID_CLIENT },
+        context: { client: client.client },
         videoId,
         contentCheckOk: true,
         racyCheckOk: true,
@@ -240,25 +268,50 @@ const readPlayer = async (videoId: string): Promise<PlayerResponse> => {
       signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
     });
   } catch {
-    throw new TranscriptError("YOUTUBE_UNREACHABLE");
+    return null;
   }
 
-  if (!response.ok) throw new TranscriptError("YOUTUBE_UNREACHABLE");
+  if (!response.ok) return null;
 
   try {
     return (await response.json()) as PlayerResponse;
   } catch {
-    throw new TranscriptError("YOUTUBE_UNREACHABLE");
+    return null;
   }
+};
+
+const readPlayer = async (
+  videoId: string,
+): Promise<{ player: PlayerResponse; client: PlayerClient }> => {
+  let lastStatus = "no answer";
+
+  for (const client of PLAYER_CLIENTS) {
+    const player = await readPlayerWith(videoId, client);
+
+    if (!player) continue;
+
+    const status = player.playabilityStatus?.status;
+
+    if (status === "OK") return { player, client };
+
+    lastStatus = `${status ?? "unknown"}: ${
+      player.playabilityStatus?.reason ?? ""
+    }`.slice(0, 160);
+  }
+
+  console.error("[recipe-import] YouTube refused the video:", lastStatus);
+
+  throw new TranscriptError("VIDEO_UNAVAILABLE");
 };
 
 const readCaptionBody = async (
   baseUrl: string,
   format: string,
+  userAgent: string,
 ): Promise<string> => {
   const response = await fetch(buildCaptionUrl(baseUrl, format), {
     headers: {
-      "user-agent": ANDROID_USER_AGENT,
+      "user-agent": userAgent,
       "accept-language": "en-US,en;q=0.9",
     },
     signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
@@ -272,11 +325,7 @@ const readCaptionBody = async (
 export const fetchVideoTranscript = async (
   videoId: string,
 ): Promise<VideoTranscript> => {
-  const player = await readPlayer(videoId);
-
-  if (player.playabilityStatus?.status !== "OK") {
-    throw new TranscriptError("VIDEO_UNAVAILABLE");
-  }
+  const { player, client } = await readPlayer(videoId);
 
   const tracks =
     player.captions?.playerCaptionsTracklistRenderer?.captionTracks ?? [];
@@ -289,7 +338,11 @@ export const fetchVideoTranscript = async (
   let text = "";
 
   try {
-    const json = await readCaptionBody(track.baseUrl, "json3");
+    const json = await readCaptionBody(
+      track.baseUrl,
+      "json3",
+      client.userAgent,
+    );
 
     if (json.trim()) text = parseJson3(json);
   } catch {
@@ -298,7 +351,11 @@ export const fetchVideoTranscript = async (
 
   if (!text) {
     try {
-      const xml = await readCaptionBody(track.baseUrl, "srv3");
+      const xml = await readCaptionBody(
+        track.baseUrl,
+        "srv3",
+        client.userAgent,
+      );
 
       if (xml.trim()) text = parseTimedTextXml(xml);
     } catch {
