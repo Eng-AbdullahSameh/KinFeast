@@ -5,17 +5,17 @@ import { isRecipeExtractionConfigured } from "./geminiRecipe.js";
 import {
   importRecipeFromLink,
   importRecipeFromPastedText,
-  importRecipeFromVideo,
   importRecipeFromYoutube,
   RecipeImportError,
   type RecipeImportErrorCode,
   type RecipeImportResult,
 } from "./recipeImport.service.js";
 import {
-  createUploadSignature,
-  sweepStaleImports,
+  createUploadSession,
+  sweepGeminiImports,
   VideoImportError,
 } from "./videoImport.js";
+import { runVideoImportStep } from "./recipeImport.service.js";
 
 /**
  * The client shows its own copy for the codes it knows (the no-captions line is
@@ -128,26 +128,8 @@ export const importRecipeFromTextController = importHandler((body) =>
   importRecipeFromPastedText(body.text, body.language),
 );
 
-/** Hands the browser a short-lived signature so it can upload straight to Cloudinary. */
-export const createVideoSignatureController = (
-  _req: AuthenticatedRequest,
-  res: Response,
-): void => {
-  try {
-    res.status(200).json({ success: true, upload: createUploadSignature() });
-
-    // Cheap safety net: every import attempt also clears yesterday's leftovers.
-    void sweepStaleImports();
-  } catch (error) {
-    fail(res, error);
-  }
-};
-
-/**
- * Turns the uploaded video into the form fields. The service deletes the
- * Cloudinary copy and the Gemini copy before it answers, whatever happens.
- */
-export const importRecipeFromVideoController = async (
+/** Opens a resumable upload session so the browser can put the file on Google itself. */
+export const createVideoSessionController = async (
   req: AuthenticatedRequest,
   res: Response,
 ): Promise<void> => {
@@ -164,22 +146,58 @@ export const importRecipeFromVideoController = async (
   const body = (req.body ?? {}) as Record<string, unknown>;
 
   try {
-    respond(res, await importRecipeFromVideo(body.publicId, body.format, body.language));
+    const session = await createUploadSession(body.sizeBytes, body.mimeType);
+
+    res.status(200).json({ success: true, uploadUrl: session.uploadUrl });
   } catch (error) {
     fail(res, error);
   }
 };
 
 /**
- * The daily sweep. It only ever deletes leftovers in this feature's own import
- * folder, so it is safe to leave reachable; it is also run after every signature.
+ * One step of the import job. The client polls this: it answers "processing"
+ * while Google is still preparing the file, "retry" with the next model when one
+ * was busy, and then either the recipe or the failure.
+ */
+export const videoImportStepController = async (
+  req: AuthenticatedRequest,
+  res: Response,
+): Promise<void> => {
+  if (!isRecipeExtractionConfigured()) {
+    res.status(503).json({
+      success: false,
+      code: "GEMINI_NOT_CONFIGURED",
+      message: ERRORS.GEMINI_NOT_CONFIGURED[1],
+    });
+
+    return;
+  }
+
+  const body = (req.body ?? {}) as Record<string, unknown>;
+
+  try {
+    const result = await runVideoImportStep(
+      body.fileName,
+      body.language,
+      body.attempt,
+    );
+
+    res.status(200).json({ success: true, ...result });
+  } catch (error) {
+    fail(res, error);
+  }
+};
+
+/**
+ * The daily sweep. It only ever deletes this feature's own uploads, so it is
+ * safe to leave reachable; the Vercel cron calls it once a day.
  */
 export const cleanupImportsController = async (
   _req: AuthenticatedRequest,
   res: Response,
 ): Promise<void> => {
   try {
-    const result = await sweepStaleImports();
+    const result = await sweepGeminiImports();
 
     res.status(200).json({ success: true, ...result });
   } catch (error) {

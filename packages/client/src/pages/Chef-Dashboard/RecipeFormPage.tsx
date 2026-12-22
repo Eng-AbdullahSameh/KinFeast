@@ -25,12 +25,13 @@ import {
 } from "../../api/chef-recipes.api";
 import { getCuisines, getRecipeCategories } from "../../api/recipes.api";
 import {
+  createVideoUploadSession,
   importRecipeFromLink,
   importRecipeFromText,
-  importRecipeFromVideo,
   importRecipeFromYoutube,
   RecipeImportError,
-  uploadVideoToCloudinary,
+  runVideoImportStep,
+  uploadVideoToGemini,
   type ImportedRecipe,
 } from "../../api/recipe-import.api";
 import { uploadRecipeImage } from "../../api/uploads.api";
@@ -60,8 +61,10 @@ interface Option {
 }
 
 /** The import limits shown to the chef, and the ones the upload enforces. */
-const MAX_VIDEO_BYTES = 25 * 1024 * 1024;
-const MAX_VIDEO_SECONDS = 120;
+const MAX_VIDEO_BYTES = 200 * 1024 * 1024;
+const MAX_VIDEO_SECONDS = 600;
+const VIDEO_POLL_INTERVAL_MS = 2000;
+const VIDEO_POLL_LIMIT = 180;
 
 let rowCounter = 0;
 
@@ -407,14 +410,45 @@ function RecipeFormPage() {
     setImportServings(null);
 
     try {
-      const uploaded = await uploadVideoToCloudinary(file, setUploadProgress);
-      const result = await importRecipeFromVideo(
-        uploaded.publicId,
-        uploaded.format,
-        language,
+      const uploadUrl = await createVideoUploadSession(
+        file.size,
+        file.type || "video/mp4",
+      );
+      const uploaded = await uploadVideoToGemini(
+        uploadUrl,
+        file,
+        setUploadProgress,
       );
 
-      applyImportedRecipe(result.recipe, "video");
+      setUploadProgress(null);
+
+      let attempt = 0;
+
+      for (let poll = 0; poll < VIDEO_POLL_LIMIT; poll += 1) {
+        const step = await runVideoImportStep(uploaded.name, language, attempt);
+
+        if (step.status === "done" && step.recipe) {
+          applyImportedRecipe(step.recipe, "video");
+
+          return;
+        }
+
+        if (step.status === "failed") {
+          throw new RecipeImportError(step.code ?? "IMPORT_FAILED", "failed");
+        }
+
+        if (step.status === "retry") {
+          attempt = step.nextAttempt ?? attempt + 1;
+
+          continue;
+        }
+
+        await new Promise((resolve) =>
+          setTimeout(resolve, VIDEO_POLL_INTERVAL_MS),
+        );
+      }
+
+      throw new RecipeImportError("GEMINI_BUSY", "still working");
     } catch (importFailure) {
       const code =
         importFailure instanceof RecipeImportError

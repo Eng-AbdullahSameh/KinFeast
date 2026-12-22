@@ -59,6 +59,9 @@ const modelCandidates = (): string[] =>
     new Set([modelName(), FALLBACK_MODEL, FALLBACK_MODEL_2].filter(Boolean)),
   ).slice(0, 3);
 
+/** The fixed chain, in order, for callers that drive it one attempt at a time. */
+export const recipeModelChain = (): string[] => modelCandidates();
+
 export type RecipeSource = "transcript" | "page" | "text" | "video";
 
 const SOURCE_OPENING: Record<RecipeSource, string> = {
@@ -316,6 +319,56 @@ const normalizeRecipe = (
     servings: asPositiveInteger(record.servings),
     categoryId: knownCategory ? categoryId : null,
   };
+};
+
+export type RecipeAttempt =
+  | { kind: "ok"; recipe: ExtractedRecipe }
+  | { kind: "overload"; status: number }
+  | { kind: "failed"; status: number; message: string };
+
+/**
+ * One attempt on one model. Overload is reported as such so a caller can step
+ * to the next model without guessing why the attempt ended.
+ */
+export const attemptRecipeExtraction = async (
+  model: string,
+  text: string,
+  categories: RecipeCategoryOption[],
+  language: RecipeLanguage,
+  source: RecipeSource,
+  video?: GeminiVideoPart,
+): Promise<RecipeAttempt> => {
+  if (!isRecipeExtractionConfigured()) {
+    throw new RecipeExtractionError("GEMINI_NOT_CONFIGURED");
+  }
+
+  const prompt = buildUserPrompt(text, categories, language, source);
+  const system = systemPrompt(source);
+  const schema = buildResponseSchema(categories.map((category) => category.id));
+
+  const result = await requestGemini(model, prompt, schema, system, video);
+
+  if (result.ok) {
+    try {
+      return {
+        kind: "ok",
+        recipe: normalizeRecipe(readJsonAnswer(result.payload), categories),
+      };
+    } catch {
+      return { kind: "failed", status: result.payload ? 200 : 0, message: "unusable answer" };
+    }
+  }
+
+  console.error(
+    "[recipe-import] Gemini attempt failed:",
+    model,
+    result.status,
+    result.message.slice(0, 200),
+  );
+
+  return isOverloaded(result.status)
+    ? { kind: "overload", status: result.status }
+    : { kind: "failed", status: result.status, message: result.message };
 };
 
 export const extractRecipeFromText = async (

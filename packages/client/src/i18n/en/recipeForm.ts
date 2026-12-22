@@ -74,9 +74,9 @@ export const recipeForm = {
   importVideoLabel: "Video file",
   importVideoButton: "Choose a video",
   importVideoLimits:
-    "MP4, MOV or WebM, up to 25MB and 2 minutes. The file is deleted as soon as the recipe is read.",
-  importVideoTooLarge: "That file is larger than 25MB.",
-  importVideoTooLong: "That video is longer than 2 minutes.",
+    "MP4, MOV or WebM, up to 200MB and 10 minutes. The file is deleted from Google as soon as the recipe is read.",
+  importVideoTooLarge: "That file is larger than 200MB.",
+  importVideoTooLong: "That video is longer than 10 minutes.",
   importUploading: "Uploading",
   importReading: "Reading the video...",
   importVideoFailed: "We couldn't upload that video. Try again.",

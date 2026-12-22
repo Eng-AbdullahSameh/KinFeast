@@ -1,6 +1,8 @@
 import { getAllRecipeCategories } from "../recipe-categories/recipeCategory.service.js";
 import {
+  attemptRecipeExtraction,
   extractRecipeFromText,
+  recipeModelChain,
   RecipeExtractionError,
   type ExtractedRecipe,
   type RecipeCategoryOption,
@@ -8,8 +10,8 @@ import {
 } from "./geminiRecipe.js";
 import { readRecipePage, RecipeLinkError } from "./recipeLink.js";
 import {
-  activateGeminiFile,
-  prepareVideoForGemini,
+  deleteGeminiFile,
+  readGeminiFile,
   VideoImportError,
 } from "./videoImport.js";
 import {
@@ -226,45 +228,88 @@ export const importRecipeFromPastedText = async (
   return { recipe, source: "text" };
 };
 
-/**
- * Reads a recipe from a video the chef uploaded. The file was uploaded straight
- * to Cloudinary by the browser; it is fetched back, handed to Gemini, and both
- * copies are deleted before this returns, whatever the outcome.
- */
-export const importRecipeFromVideo = async (
-  rawPublicId: unknown,
-  rawFormat: unknown,
-  rawLanguage: unknown,
-): Promise<RecipeImportResult> => {
-  const language = readLanguage(rawLanguage);
-  const categories = await readCategories();
+export type VideoStepResult =
+  | { status: "processing" }
+  | { status: "done"; recipe: ExtractedRecipe }
+  | { status: "retry"; nextAttempt: number; attemptsLeft: number }
+  | { status: "failed"; code: RecipeImportErrorCode };
 
-  let prepared;
+/**
+ * One bounded step of a video import. The browser has already put the file on
+ * Google; this waits for it to be readable, runs at most one model attempt, and
+ * deletes the uploaded file as soon as it is done with it or gives up.
+ */
+export const runVideoImportStep = async (
+  rawFileName: unknown,
+  rawLanguage: unknown,
+  rawAttempt: unknown,
+): Promise<VideoStepResult> => {
+  const language = readLanguage(rawLanguage);
+  const attempt = Math.max(0, Math.floor(Number(rawAttempt) || 0));
+
+  if (typeof rawFileName !== "string") {
+    throw new RecipeImportError("INVALID_UPLOAD");
+  }
+
+  let file;
 
   try {
-    prepared = await prepareVideoForGemini(rawPublicId, rawFormat);
+    file = await readGeminiFile(rawFileName);
   } catch (error) {
     if (error instanceof VideoImportError) {
       throw new RecipeImportError(
-        error.code === "GEMINI_FAILED"
-          ? "GEMINI_FAILED"
-          : (error.code as RecipeImportErrorCode),
+        error.code === "INVALID_UPLOAD" ? "INVALID_UPLOAD" : "VIDEO_UNREADABLE",
       );
     }
 
     throw new RecipeImportError("VIDEO_UNREADABLE");
   }
 
-  try {
-    await activateGeminiFile(prepared.file);
+  if (file.state === "PROCESSING") return { status: "processing" };
 
-    const recipe = await runExtraction("", categories, language, "video", {
-      mimeType: prepared.mimeType,
-      fileUri: prepared.file.uri,
-    });
+  if (file.state !== "ACTIVE") {
+    await deleteGeminiFile(file.name);
 
-    return { recipe, source: "video" };
-  } finally {
-    await prepared.cleanup();
+    return { status: "failed", code: "VIDEO_UNREADABLE" };
   }
+
+  const chain = recipeModelChain();
+
+  if (attempt >= chain.length) {
+    await deleteGeminiFile(file.name);
+
+    return { status: "failed", code: "GEMINI_BUSY" };
+  }
+
+  const categories = await readCategories();
+  const result = await attemptRecipeExtraction(
+    chain[attempt],
+    "",
+    categories,
+    language,
+    "video",
+    { mimeType: file.mimeType ?? "video/mp4", fileUri: file.uri },
+  );
+
+  if (result.kind === "ok") {
+    await deleteGeminiFile(file.name);
+
+    return { status: "done", recipe: result.recipe };
+  }
+
+  if (result.kind === "overload") {
+    const next = attempt + 1;
+
+    if (next >= chain.length) {
+      await deleteGeminiFile(file.name);
+
+      return { status: "failed", code: "GEMINI_BUSY" };
+    }
+
+    return { status: "retry", nextAttempt: next, attemptsLeft: chain.length - next };
+  }
+
+  await deleteGeminiFile(file.name);
+
+  return { status: "failed", code: "GEMINI_FAILED" };
 };

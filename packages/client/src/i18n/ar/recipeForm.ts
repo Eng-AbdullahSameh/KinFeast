@@ -74,9 +74,9 @@ export const recipeForm = {
   importVideoLabel: "ملف فيديو",
   importVideoButton: "اختر فيديو",
   importVideoLimits:
-    "MP4 أو MOV أو WebM، حتى 25 ميجابايت ودقيقتين. يُحذف الملف بمجرد قراءة الوصفة.",
-  importVideoTooLarge: "هذا الملف أكبر من 25 ميجابايت.",
-  importVideoTooLong: "هذا الفيديو أطول من دقيقتين.",
+    "MP4 أو MOV أو WebM، حتى 200 ميجابايت و10 دقائق. يُحذف الملف من Google بمجرد قراءة الوصفة.",
+  importVideoTooLarge: "هذا الملف أكبر من 200 ميجابايت.",
+  importVideoTooLong: "هذا الفيديو أطول من 10 دقائق.",
   importUploading: "جارٍ الرفع",
   importReading: "جارٍ قراءة الفيديو...",
   importVideoFailed: "تعذّر رفع الفيديو. جرّب مرة أخرى.",

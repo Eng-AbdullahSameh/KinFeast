@@ -106,66 +106,57 @@ export const importRecipeFromYoutube = (
 ): Promise<RecipeImportResult> =>
   post("/recipe-import/youtube", { url, language });
 
-export interface VideoUploadSignature {
-  cloudName: string;
-  apiKey: string;
-  uploadUrl: string;
-  folder: string;
-  allowedFormats: string;
-  timestamp: number;
-  signature: string;
-}
-
-interface SignatureResponse {
-  success: boolean;
-  upload?: VideoUploadSignature;
+export interface VideoStepResult {
+  status: "processing" | "done" | "retry" | "failed";
+  recipe?: ImportedRecipe;
+  nextAttempt?: number;
+  attemptsLeft?: number;
   code?: string;
-  message?: string;
 }
 
-/** A short-lived signature so the browser can upload straight to Cloudinary. */
-export async function requestVideoUploadSignature(): Promise<VideoUploadSignature> {
-  const response = await apiClient.post<SignatureResponse>(
-    "/recipe-import/video/signature",
-  );
+/** Opens a resumable upload session on Gemini through our API. */
+export async function createVideoUploadSession(
+  sizeBytes: number,
+  mimeType: string,
+): Promise<string> {
+  const response = await apiClient.post<{
+    success: boolean;
+    uploadUrl?: string;
+    code?: string;
+    message?: string;
+  }>("/recipe-import/video/session", { sizeBytes, mimeType });
 
-  if (!response.data.success || !response.data.upload) {
+  if (!response.data.success || !response.data.uploadUrl) {
     throw new RecipeImportError(
       response.data.code ?? "IMPORT_FAILED",
       response.data.message ?? "Unable to start the upload.",
     );
   }
 
-  return response.data.upload;
+  return response.data.uploadUrl;
 }
 
 export interface UploadedVideo {
-  publicId: string;
-  format: string;
+  name: string;
+  uri: string;
 }
 
 /**
- * Posts the file straight to Cloudinary, never through our API: the function
- * body cap is far smaller than a video.
+ * Puts the file straight on Google. The URL is a capability from our API, so no
+ * key travels with it, and the bytes never touch our function.
  */
-export const uploadVideoToCloudinary = async (
+export const uploadVideoToGemini = async (
+  uploadUrl: string,
   file: File,
   onProgress?: (percent: number) => void,
-): Promise<UploadedVideo> => {
-  const signature = await requestVideoUploadSignature();
-  const body = new FormData();
-
-  body.append("file", file);
-  body.append("api_key", signature.apiKey);
-  body.append("timestamp", String(signature.timestamp));
-  body.append("signature", signature.signature);
-  body.append("folder", signature.folder);
-  body.append("allowed_formats", signature.allowedFormats);
-
-  return new Promise<UploadedVideo>((resolve, reject) => {
+): Promise<UploadedVideo> =>
+  new Promise<UploadedVideo>((resolve, reject) => {
     const request = new XMLHttpRequest();
 
-    request.open("POST", signature.uploadUrl);
+    request.open("POST", uploadUrl);
+    request.setRequestHeader("x-goog-upload-command", "upload, finalize");
+    request.setRequestHeader("x-goog-upload-offset", "0");
+    request.setRequestHeader("content-type", file.type || "video/mp4");
 
     request.upload.onprogress = (event) => {
       if (event.lengthComputable && onProgress) {
@@ -189,16 +180,12 @@ export const uploadVideoToCloudinary = async (
 
       try {
         const parsed = JSON.parse(request.responseText) as {
-          public_id?: string;
-          format?: string;
+          file?: { name?: string; uri?: string };
         };
 
-        if (!parsed.public_id) throw new Error("missing id");
+        if (!parsed.file?.name || !parsed.file.uri) throw new Error("no file");
 
-        resolve({
-          publicId: parsed.public_id,
-          format: parsed.format ?? file.name.split(".").pop() ?? "mp4",
-        });
+        resolve({ name: parsed.file.name, uri: parsed.file.uri });
       } catch {
         reject(
           new RecipeImportError("UPLOAD_FAILED", "Unable to upload that video."),
@@ -206,14 +193,19 @@ export const uploadVideoToCloudinary = async (
       }
     };
 
-    request.send(body);
+    request.send(file);
   });
-};
 
-/** Turns the uploaded video into the form fields. The server deletes both copies. */
-export const importRecipeFromVideo = (
-  publicId: string,
-  format: string,
+/** One step of the import job: wait for the file, or run one model attempt. */
+export async function runVideoImportStep(
+  fileName: string,
   language: "ar" | "en",
-): Promise<RecipeImportResult> =>
-  post("/recipe-import/video", { publicId, format, language });
+  attempt: number,
+): Promise<VideoStepResult> {
+  const response = await apiClient.post<VideoStepResult & { success?: boolean }>(
+    "/recipe-import/video/step",
+    { fileName, language, attempt },
+  );
+
+  return response.data;
+}
