@@ -258,7 +258,7 @@ export const importRecipeFromVideo = async (
     await activateGeminiFile(prepared.file);
 
     const recipe = await runExtraction("", categories, language, "video", {
-      mimeType: "video/mp4",
+      mimeType: prepared.mimeType,
       fileUri: prepared.file.uri,
     });
 

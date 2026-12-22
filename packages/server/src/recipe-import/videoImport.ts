@@ -267,6 +267,7 @@ export const deleteGeminiFile = async (name: string): Promise<void> => {
 
 export interface PreparedVideo {
   file: GeminiFile;
+  mimeType: string;
   cleanup: () => Promise<void>;
 }
 
@@ -303,6 +304,7 @@ export const prepareVideoForGemini = async (
 
     return {
       file,
+      mimeType,
       cleanup: async () => {
         await deleteGeminiFile(file.name);
         await cleanup();
@@ -313,10 +315,6 @@ export const prepareVideoForGemini = async (
     throw error;
   }
 };
-
-export const geminiFilePart = (file: GeminiFile) => ({
-  fileData: { mimeType: "video/mp4", fileUri: file.uri },
-});
 
 export const activateGeminiFile = waitForGeminiFile;
 
