@@ -1,6 +1,7 @@
 import {
   ArrowLeft,
   ImagePlus,
+  Link as LinkIcon,
   LoaderCircle,
   Plus,
   Sparkles,
@@ -23,8 +24,11 @@ import {
 } from "../../api/chef-recipes.api";
 import { getCuisines, getRecipeCategories } from "../../api/recipes.api";
 import {
+  importRecipeFromLink,
+  importRecipeFromText,
   importRecipeFromYoutube,
   RecipeImportError,
+  type ImportedRecipe,
 } from "../../api/recipe-import.api";
 import { uploadRecipeImage } from "../../api/uploads.api";
 import { useDocumentTitle } from "../../hooks/useDocumentTitle";
@@ -109,11 +113,16 @@ function RecipeFormPage() {
   const [isUploadingGallery, setIsUploadingGallery] = useState(false);
   const [error, setError] = useState("");
 
-  const [importUrl, setImportUrl] = useState("");
-  const [isImporting, setIsImporting] = useState(false);
+  const [importLink, setImportLink] = useState("");
+  const [importText, setImportText] = useState("");
+  const [importingKind, setImportingKind] = useState<"link" | "text" | null>(
+    null,
+  );
   const [importError, setImportError] = useState("");
   const [importServings, setImportServings] = useState<number | null>(null);
-  const [hasImported, setHasImported] = useState(false);
+  const [importedSource, setImportedSource] = useState<"page" | "text" | null>(
+    null,
+  );
 
   useEffect(() => {
     window.scrollTo({ top: 0 });
@@ -256,44 +265,59 @@ function RecipeFormPage() {
     );
   };
 
-  const handleImport = async () => {
-    const url = importUrl.trim();
+  const applyImportedRecipe = (
+    recipe: ImportedRecipe,
+    source: "page" | "text",
+  ) => {
+    setTitle(recipe.title);
+    setDescription(recipe.description ?? "");
 
-    if (!url) {
-      setImportError(t.importInvalidUrl);
+    if (recipe.categoryId) setCategoryId(String(recipe.categoryId));
+    if (recipe.cookingTimeMinutes) {
+      setCookingTime(String(recipe.cookingTimeMinutes));
+    }
+
+    setInstructions(recipe.steps.join("\n"));
+    setIngredients(
+      recipe.ingredients.length > 0
+        ? recipe.ingredients.map((ingredient) => ({
+            key: nextKey(),
+            name: ingredient.name,
+            quantity: ingredient.quantity ?? "",
+          }))
+        : [emptyIngredient()],
+    );
+
+    setImportServings(recipe.servings);
+    setImportedSource(source);
+  };
+
+  const handleImport = async (kind: "link" | "text" | "youtube") => {
+    const value = (kind === "text" ? importText : importLink).trim();
+
+    if (!value) {
+      setImportError(kind === "link" ? t.importInvalidUrl : t.importTextTooShort);
 
       return;
     }
 
-    setIsImporting(true);
+    setImportingKind(kind);
     setImportError("");
-    setHasImported(false);
+    setImportedSource(null);
     setImportServings(null);
 
     try {
-      const { recipe } = await importRecipeFromYoutube(url, language);
+      const result =
+        kind === "youtube"
+          ? await importRecipeFromYoutube(value, language)
+          : kind === "link"
+            ? await importRecipeFromLink(value, language)
+            : await importRecipeFromText(value, language);
 
-      setTitle(recipe.title);
-      setDescription(recipe.description ?? "");
-
-      if (recipe.categoryId) setCategoryId(String(recipe.categoryId));
-      if (recipe.cookingTimeMinutes) {
-        setCookingTime(String(recipe.cookingTimeMinutes));
-      }
-
-      setInstructions(recipe.steps.join("\n"));
-      setIngredients(
-        recipe.ingredients.length > 0
-          ? recipe.ingredients.map((ingredient) => ({
-              key: nextKey(),
-              name: ingredient.name,
-              quantity: ingredient.quantity ?? "",
-            }))
-          : [emptyIngredient()],
+      applyImportedRecipe(
+        result.recipe,
+        kind === "text" ? "text" : "page",
       );
-
-      setImportServings(recipe.servings);
-      setHasImported(true);
     } catch (importFailure) {
       const code =
         importFailure instanceof RecipeImportError
@@ -301,16 +325,20 @@ function RecipeFormPage() {
           : "IMPORT_FAILED";
 
       setImportError(
-        code === "NO_CAPTIONS"
-          ? t.importNoCaptions
-          : code === "INVALID_URL"
-            ? t.importInvalidUrl
-            : code === "RATE_LIMITED"
-              ? t.importRateLimited
-              : t.importError,
+        code === "INVALID_URL"
+          ? t.importInvalidUrl
+          : code === "PAGE_UNREADABLE"
+            ? t.importLinkFailed
+            : code === "TEXT_TOO_SHORT"
+              ? t.importTextTooShort
+              : code === "RATE_LIMITED"
+                ? t.importRateLimited
+                : code === "NO_CAPTIONS"
+                  ? t.importNoCaptions
+                  : t.importError,
       );
     } finally {
-      setIsImporting(false);
+      setImportingKind(null);
     }
   };
 
@@ -515,52 +543,150 @@ function RecipeFormPage() {
               {t.importHint}
             </p>
 
-            <div className="mt-4 flex flex-col gap-3 sm:flex-row">
-              <input
-                id="recipe-import-url"
-                type="url"
-                value={importUrl}
-                onChange={(event) => setImportUrl(event.target.value)}
-                placeholder={t.importUrlPlaceholder}
-                aria-label={t.importUrlLabel}
-                disabled={isImporting}
-                className={`${inputClass} sm:flex-1`}
-              />
+            {/*
+              The YouTube link input is deliberately not rendered. YouTube now
+              refuses to hand captions to datacenter addresses ("Sign in to
+              confirm you're not a bot"), so every ordinary video failed and the
+              chef only ever saw an error. The endpoint, the caption reader and
+              the request code are all still here: putting this input back is the
+              only change needed. It would work again with a paid caption service
+              or a residential proxy, and without one of those it stays off.
 
-              <button
-                type="button"
-                onClick={() => void handleImport()}
-                disabled={isImporting}
-                className="inline-flex items-center justify-center gap-2 rounded-2xl bg-stone-900 px-5 py-3.5 text-sm font-bold text-white transition hover:bg-stone-800 disabled:opacity-70 dark:bg-white dark:text-stone-900 dark:hover:bg-stone-200"
-              >
-                {isImporting ? (
-                  <LoaderCircle size={16} className="animate-spin" />
-                ) : (
-                  <Sparkles size={16} />
-                )}
-                {isImporting ? t.importing : t.importButton}
-              </button>
+              <div className="mt-5">
+                <label htmlFor="recipe-import-url" className={labelClass}>
+                  {t.importUrlLabel}
+                </label>
+                <div className="mt-2 flex flex-col gap-3 sm:flex-row">
+                  <input
+                    id="recipe-import-url"
+                    type="url"
+                    value={importLink}
+                    onChange={(event) => setImportLink(event.target.value)}
+                    placeholder={t.importUrlPlaceholder}
+                    className={`${inputClass} sm:flex-1`}
+                  />
+                  <button type="button" onClick={() => void handleImport("youtube")}>
+                    {t.importButton}
+                  </button>
+                </div>
+              </div>
+            */}
+
+            <div className="mt-5 space-y-5">
+              <div>
+                <label htmlFor="recipe-import-link" className={labelClass}>
+                  {t.importLinkLabel}
+                </label>
+
+                <div className="mt-2 flex flex-col gap-3 sm:flex-row">
+                  <input
+                    id="recipe-import-link"
+                    type="url"
+                    value={importLink}
+                    onChange={(event) => setImportLink(event.target.value)}
+                    placeholder={t.importLinkPlaceholder}
+                    disabled={importingKind !== null}
+                    className={`${inputClass} sm:flex-1`}
+                  />
+
+                  <button
+                    type="button"
+                    onClick={() => void handleImport("link")}
+                    disabled={importingKind !== null}
+                    className="inline-flex items-center justify-center gap-2 rounded-2xl bg-stone-900 px-5 py-3.5 text-sm font-bold text-white transition hover:bg-stone-800 disabled:opacity-70 dark:bg-white dark:text-stone-900 dark:hover:bg-stone-200"
+                  >
+                    {importingKind === "link" ? (
+                      <LoaderCircle size={16} className="animate-spin" />
+                    ) : (
+                      <LinkIcon size={16} />
+                    )}
+                    {importingKind === "link"
+                      ? t.importing
+                      : t.importLinkButton}
+                  </button>
+                </div>
+              </div>
+
+              {/* Designed and waiting for the Cloudinary credentials: the browser
+                  will upload the file straight to Cloudinary and the server will
+                  send the link on to the model, never the file itself. */}
+              <div className="rounded-2xl border border-dashed border-stone-300 p-4 dark:border-stone-700">
+                <label
+                  htmlFor="recipe-import-video"
+                  className={labelClass}
+                >
+                  {t.importVideoLabel}
+                </label>
+
+                <input
+                  id="recipe-import-video"
+                  type="file"
+                  accept="video/mp4,video/quicktime,video/webm"
+                  disabled
+                  aria-describedby="recipe-import-video-note"
+                  className="mt-2 block w-full cursor-not-allowed rounded-2xl border border-stone-200 bg-stone-100 px-4 py-3 text-sm text-stone-500 file:me-3 file:rounded-xl file:border-0 file:bg-stone-200 file:px-3 file:py-1.5 file:text-xs file:font-semibold dark:border-stone-700 dark:bg-stone-950 dark:text-stone-500 dark:file:bg-stone-800"
+                />
+
+                <p
+                  id="recipe-import-video-note"
+                  className="mt-2 text-xs text-stone-500 dark:text-stone-400"
+                >
+                  {t.importVideoNote}
+                </p>
+              </div>
+
+              <div>
+                <label htmlFor="recipe-import-text" className={labelClass}>
+                  {t.importTextLabel}
+                </label>
+
+                <textarea
+                  id="recipe-import-text"
+                  value={importText}
+                  onChange={(event) => setImportText(event.target.value)}
+                  placeholder={t.importTextPlaceholder}
+                  rows={5}
+                  disabled={importingKind !== null}
+                  className={`${inputClass} mt-2 resize-y`}
+                />
+
+                <button
+                  type="button"
+                  onClick={() => void handleImport("text")}
+                  disabled={importingKind !== null}
+                  className="mt-3 inline-flex items-center justify-center gap-2 rounded-2xl bg-stone-900 px-5 py-3.5 text-sm font-bold text-white transition hover:bg-stone-800 disabled:opacity-70 dark:bg-white dark:text-stone-900 dark:hover:bg-stone-200"
+                >
+                  {importingKind === "text" ? (
+                    <LoaderCircle size={16} className="animate-spin" />
+                  ) : (
+                    <Sparkles size={16} />
+                  )}
+                  {importingKind === "text" ? t.importing : t.importTextButton}
+                </button>
+              </div>
             </div>
 
             {importError && (
               <p
                 role="alert"
-                className="mt-3 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 dark:border-red-900/50 dark:bg-red-950/30 dark:text-red-300"
+                className="mt-4 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 dark:border-red-900/50 dark:bg-red-950/30 dark:text-red-300"
               >
                 {importError}
               </p>
             )}
 
-            {hasImported && (
-              <div className="mt-3 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-200">
+            {importedSource && (
+              <div className="mt-4 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-200">
                 <p className="font-semibold">
-                  {t.importFilled}
+                  {importedSource === "page"
+                    ? t.importFilledPage
+                    : t.importFilledText}
                   {importServings
                     ? ` · ${t.importServingsLabel}: ${importServings}`
                     : ""}
                 </p>
 
-                <p className="mt-1 leading-6">{t.importDisclaimer}</p>
+                <p className="mt-1 leading-6">{t.importCaution}</p>
               </div>
             )}
           </section>

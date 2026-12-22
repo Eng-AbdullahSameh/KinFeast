@@ -61,22 +61,34 @@ export const recipeForm = {
   retry: "إعادة المحاولة",
   loading: "جارٍ تحميل الوصفة...",
   notOwner: "هذه الوصفة تخص شيفاً آخر.",
-  importTitle: "استيراد وصفة من فيديو يوتيوب",
+  importTitle: "استيراد وصفة",
   importHint:
-    "الصق رابط فيديو من يوتيوب وسنملأ النموذج من ترجمة الفيديو. راجع كل شيء وعدّله قبل الحفظ.",
+    "املأ النموذج من صفحة وصفة أو من نص تلصقه. راجع كل شيء وعدّله قبل الحفظ.",
+  importLinkLabel: "رابط صفحة الوصفة",
+  importLinkPlaceholder: "https://example.com/recipe",
+  importLinkButton: "استخراج من الرابط",
+  importTextLabel: "الصق نص الوصفة",
+  importTextPlaceholder: "الصق المكوّنات والخطوات، أو نص الفيديو.",
+  importTextButton: "استخراج من النص",
+  importVideoLabel: "ملف فيديو",
+  importVideoNote: "استيراد الفيديو قريباً.",
+  importFilledPage: "تم الملء من صفحة الوصفة.",
+  importFilledText: "تم الملء من النص الذي لصقته.",
+  importCaution: "راجع المقادير والخطوات قبل النشر.",
+  importLinkFailed: "تعذّر قراءة هذه الصفحة. الصق نص الوصفة بدلاً من ذلك.",
+  importTextTooShort: "الصق نصاً أطول قليلاً حتى نتمكن من إيجاد الوصفة.",
+  importServingsLabel: "عدد الأشخاص",
+  importInvalidUrl: "الصق رابط الوصفة.",
+  importRateLimited: "استوردت عدة وصفات هذه الساعة. جرّب بعد قليل.",
+  importError: "تعذّر بناء وصفة من هذا. جرّب صفحة أو فيديو أو نصاً آخر.",
   importUrlLabel: "رابط فيديو يوتيوب",
   importUrlPlaceholder: "https://www.youtube.com/watch?v=...",
   importButton: "استخراج الوصفة",
-  importing: "جارٍ قراءة الفيديو...",
+  // Kept for the YouTube input, which stays out of the panel while YouTube
+  // refuses captions to server addresses.
   importFilled: "تم الملء من ترجمة الفيديو.",
-  importServingsLabel: "عدد الأشخاص",
   importDisclaimer:
     "هذه النتيجة مستخرجة من نص الفيديو المترجم، وقد يخطئ النموذج — راجع المقادير والخطوات قبل النشر.",
   importNoCaptions:
     "لا يتوفر نص لهذا الفيديو، لذا لا يمكن استخراج الوصفة منه. جرّب فيديو آخر يحتوي على ترجمة.",
-  importInvalidUrl: "الصق رابط فيديو من يوتيوب.",
-  importRateLimited:
-    "استوردت عدة وصفات هذه الساعة. جرّب بعد قليل.",
-  importError:
-    "تعذّر استخراج وصفة من هذا الفيديو. جرّب رابطاً آخر.",
 } as const;
