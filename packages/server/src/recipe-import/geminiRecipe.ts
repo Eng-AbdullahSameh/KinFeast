@@ -9,6 +9,7 @@
 const API_BASE = "https://generativelanguage.googleapis.com/v1beta/models";
 const DEFAULT_MODEL = "gemini-3.8-flash";
 const FALLBACK_MODEL = "gemini-flash-latest";
+const FALLBACK_MODEL_2 = "gemini-3.5-flash-lite";
 const REQUEST_TIMEOUT_MS = 60_000;
 
 export type RecipeLanguage = "ar" | "en";
@@ -44,6 +45,17 @@ export const isRecipeExtractionConfigured = (): boolean => apiKey().length > 0;
 
 const modelName = (): string =>
   process.env.GEMINI_MODEL?.trim() || DEFAULT_MODEL;
+
+/**
+ * A busy or retired model is worth one more try on another one; a rejected
+ * request is not, so only these statuses move on to the next model.
+ */
+const RETRY_STATUSES = new Set([404, 429, 500, 502, 503]);
+
+const modelCandidates = (): string[] =>
+  Array.from(
+    new Set([modelName(), FALLBACK_MODEL, FALLBACK_MODEL_2].filter(Boolean)),
+  );
 
 const SYSTEM_PROMPT = [
   "You turn the transcript of one cooking video into a single structured recipe.",
@@ -282,23 +294,26 @@ export const extractRecipeFromTranscript = async (
   const prompt = buildUserPrompt(transcript, categories, language);
   const schema = buildResponseSchema(categories.map((category) => category.id));
 
-  let result = await requestGemini(modelName(), prompt, schema);
+  let lastFailure: { status: number; message: string } = {
+    status: 0,
+    message: "no model answered",
+  };
 
-  // A model that was retired answers 404; the -latest alias keeps the feature
-  // working without a redeploy.
-  if (!result.ok && result.status === 404) {
-    result = await requestGemini(FALLBACK_MODEL, prompt, schema);
+  for (const model of modelCandidates()) {
+    const result = await requestGemini(model, prompt, schema);
+
+    if (result.ok) return normalizeRecipe(readJsonAnswer(result.payload), categories);
+
+    lastFailure = { status: result.status, message: result.message };
+
+    if (!RETRY_STATUSES.has(result.status)) break;
   }
 
-  if (!result.ok) {
-    console.error(
-      "[recipe-import] Gemini request failed:",
-      result.status,
-      result.message.slice(0, 300),
-    );
+  console.error(
+    "[recipe-import] Gemini request failed:",
+    lastFailure.status,
+    lastFailure.message.slice(0, 300),
+  );
 
-    throw new RecipeExtractionError("GEMINI_FAILED");
-  }
-
-  return normalizeRecipe(readJsonAnswer(result.payload), categories);
+  throw new RecipeExtractionError("GEMINI_FAILED");
 };
