@@ -25,7 +25,11 @@ router.post("/video/signature", chefOnly, createVideoSignatureController);
 
 router.post("/video", chefOnly, importRecipeFromVideoController);
 
-/** Left reachable on purpose: it only clears this feature's own leftovers. */
+/**
+ * Left reachable on purpose: it only clears this feature's own leftovers. It
+ * answers GET as well, because that is how the daily Vercel cron calls it.
+ */
+router.get("/cleanup", cleanupImportsController);
 router.post("/cleanup", cleanupImportsController);
 
 export default router;
