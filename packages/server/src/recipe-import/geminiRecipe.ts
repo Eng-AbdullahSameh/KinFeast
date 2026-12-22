@@ -198,7 +198,7 @@ export interface GeminiVideoPart {
   fileUri: string;
 }
 
-const requestGemini = async (
+const requestGeminiOnce = async (
   model: string,
   prompt: string,
   schema: ReturnType<typeof buildResponseSchema>,
@@ -361,20 +361,7 @@ export const attemptRecipeExtraction = async (
   const system = systemPrompt(source);
   const schema = buildResponseSchema(categories.map((category) => category.id));
 
-  const startedAt = Date.now();
-  let result = await requestGemini(model, prompt, schema, system, video);
-  let retried = 0;
-
-  while (!result.ok && isTransient(result.status) && retried < TRANSIENT_RETRY_WAITS_MS.length) {
-    const pause = TRANSIENT_RETRY_WAITS_MS[retried];
-
-    // Never start a retry that could not finish inside the budget.
-    if (Date.now() - startedAt + pause + REQUEST_TIMEOUT_MS > TRANSIENT_BUDGET_MS) break;
-
-    await wait(pause);
-    retried += 1;
-    result = await requestGemini(model, prompt, schema, system, video);
-  }
+  const result = await requestGemini(model, prompt, schema, system, video);
 
   if (result.ok) {
     try {
@@ -397,6 +384,40 @@ export const attemptRecipeExtraction = async (
   return isOverloaded(result.status)
     ? { kind: "overload", status: result.status }
     : { kind: "failed", status: result.status, message: result.message };
+};
+
+/**
+ * Every model call goes through here, so a 429 or a 5xx gets two more tries
+ * with a short backoff before anyone hears about it. The waits are checked
+ * against a budget first: a retry that could not finish inside it is skipped,
+ * so a request never runs past the function's limit.
+ */
+const requestGemini = async (
+  model: string,
+  prompt: string,
+  schema: ReturnType<typeof buildResponseSchema>,
+  system: string,
+  video?: GeminiVideoPart,
+): ReturnType<typeof requestGeminiOnce> => {
+  const startedAt = Date.now();
+  let result = await requestGeminiOnce(model, prompt, schema, system, video);
+  let retried = 0;
+
+  while (
+    !result.ok &&
+    isTransient(result.status) &&
+    retried < TRANSIENT_RETRY_WAITS_MS.length
+  ) {
+    const pause = TRANSIENT_RETRY_WAITS_MS[retried];
+
+    if (Date.now() - startedAt + pause + REQUEST_TIMEOUT_MS > TRANSIENT_BUDGET_MS) break;
+
+    await wait(pause);
+    retried += 1;
+    result = await requestGeminiOnce(model, prompt, schema, system, video);
+  }
+
+  return result;
 };
 
 export const extractRecipeFromText = async (
