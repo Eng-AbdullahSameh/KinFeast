@@ -1,6 +1,7 @@
 import bcrypt from "bcrypt";
 import jwt from "jsonwebtoken";
 import pool from "../config/database.js";
+import { isMailConfigured } from "../mail/mail.service.js";
 import { normalizeCountry } from "../lib/country.js";
 import type { RegisterInput, LoginInput } from "./auth.types.js";
 import { parseEmployerProfile } from "../careers/careers.service.js";
@@ -120,7 +121,8 @@ export const loginUser = async (input: LoginInput) => {
         bio,
         profile_image,
         created_at,
-        deletion_requested_at
+        deletion_requested_at,
+        email_verified_at
       FROM users
       WHERE email = $1
     `,
@@ -136,6 +138,9 @@ export const loginUser = async (input: LoginInput) => {
   }
   if (user.deletion_requested_at) {
     throw new Error("ACCOUNT_SCHEDULED_FOR_DELETION");
+  }
+  if (!user.email_verified_at && isMailConfigured()) {
+    throw new Error("EMAIL_NOT_VERIFIED");
   }
   const jwtSecret = process.env.JWT_SECRET;
   if (!jwtSecret) {

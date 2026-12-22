@@ -19,4 +19,9 @@
   backHome: "Back to home",
   invalidCredentials: "Invalid email or password.",
   genericError: "Something went wrong. Please try again.",
+  emailNotVerified:
+    "Confirm your email address before signing in. We sent you a link when you registered; check your inbox and the spam folder, or send it again below.",
+  resendVerification: "Send the confirmation email again",
+  resending: "Sending...",
+  resendSent: "A new confirmation link is on its way.",
 } as const;

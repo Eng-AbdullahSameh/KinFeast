@@ -66,3 +66,32 @@ export const findOrCreateIngredient = async (
     throw error;
   }
 };
+
+/** Type-ahead for the site search: ingredients whose name contains the term. */
+export const searchIngredients = async (
+  term: string,
+  limit = 8,
+): Promise<Ingredient[]> => {
+  const trimmed = term.trim();
+
+  if (!trimmed) return [];
+
+  const result = await pool.query<Ingredient>(
+    `
+      SELECT
+        id,
+        name,
+        created_at
+      FROM ingredients
+      WHERE name ILIKE $1
+      ORDER BY
+        CASE WHEN LOWER(name) = LOWER($2) THEN 0 ELSE 1 END,
+        LENGTH(name),
+        name
+      LIMIT $3
+    `,
+    [`%${trimmed}%`, trimmed, Math.min(Math.max(limit, 1), 20)],
+  );
+
+  return result.rows;
+};

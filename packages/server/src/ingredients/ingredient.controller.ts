@@ -3,6 +3,7 @@ import {
   createIngredient,
   getIngredientById,
   getIngredientByName,
+  searchIngredients,
 } from "./ingredient.service.js";
 import type { AuthenticatedRequest } from "../auth/auth.middleware.js";
 import type { CreateIngredientInput } from "./ingredient.types.js";
@@ -105,6 +106,25 @@ export const createIngredientController = async (
     res.status(500).json({
       success: false,
       message: "Unable to create ingredient.",
+    });
+  }
+};
+
+export const searchIngredientsController = async (
+  req: Request,
+  res: Response,
+): Promise<void> => {
+  try {
+    const term = typeof req.query.search === "string" ? req.query.search : "";
+    const ingredients = await searchIngredients(term);
+
+    res.status(200).json({ success: true, ingredients });
+  } catch (error) {
+    console.error("Search ingredients error:", error);
+
+    res.status(500).json({
+      success: false,
+      message: "Unable to search ingredients.",
     });
   }
 };

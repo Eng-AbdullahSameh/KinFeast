@@ -85,3 +85,13 @@ export const confirmEmailAddress = async (
       token,
     })
   ).data;
+
+/** Resend the confirmation link for an address that cannot sign in yet. */
+export const resendVerificationEmail = async (
+  email: string,
+): Promise<SimpleAuthResponse> =>
+  (
+    await apiClient.post<SimpleAuthResponse>("/auth/resend-verification-email", {
+      email,
+    })
+  ).data;

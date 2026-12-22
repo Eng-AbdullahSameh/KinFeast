@@ -8,6 +8,7 @@ import {
   resetPassword,
   verifyEmail,
   resendVerification,
+  resendVerificationByEmail,
   getChefArea,
   getAdminArea,
 } from "./auth.controller.js";
@@ -27,7 +28,9 @@ router.post(
   "/resend-verification",
   authenticateToken,
   resendVerification,
+  resendVerificationByEmail,
 );
+router.post("/resend-verification-email", resendVerificationByEmail);
 router.get("/chef-area", authenticateToken, requireRole("chef"), getChefArea);
 router.get("/admin-area", authenticateToken, requireRole("admin"), getAdminArea);
 

@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 
 import heroIllustration from "../../assets/hero illustration.webp";
+import { resendVerificationEmail } from "../../api/auth.api";
 
 import { useAuth } from "../../hooks/useAuth";
 import { useLanguage } from "../../hooks/useLanguage";
@@ -33,6 +34,9 @@ function LoginPage() {
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
+  const [needsVerification, setNeedsVerification] = useState(false);
+  const [resendNotice, setResendNotice] = useState("");
+  const [isResending, setIsResending] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   useEffect(() => {
@@ -43,6 +47,8 @@ function LoginPage() {
     event.preventDefault();
 
     setError("");
+    setNeedsVerification(false);
+    setResendNotice("");
     setIsSubmitting(true);
 
     try {
@@ -54,7 +60,12 @@ function LoginPage() {
       navigate("/");
     } catch (err) {
       if (axios.isAxiosError(err)) {
-        if (err.response?.status === 401) {
+        const code = (err.response?.data as { code?: string } | undefined)?.code;
+
+        if (code === "EMAIL_NOT_VERIFIED") {
+          setNeedsVerification(true);
+          setError(t.login.emailNotVerified);
+        } else if (err.response?.status === 401) {
           setError(t.login.invalidCredentials);
         } else {
           setError(t.login.genericError);
@@ -64,6 +75,20 @@ function LoginPage() {
       }
     } finally {
       setIsSubmitting(false);
+    }
+  };
+
+  const handleResend = async () => {
+    setIsResending(true);
+    setResendNotice("");
+
+    try {
+      const result = await resendVerificationEmail(email.trim());
+      setResendNotice(result.message || t.login.resendSent);
+    } catch {
+      setResendNotice(t.login.genericError);
+    } finally {
+      setIsResending(false);
     }
   };
 
@@ -240,6 +265,25 @@ function LoginPage() {
                     className="rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm leading-5 text-red-700 dark:border-red-900/50 dark:bg-red-950/30 dark:text-red-300"
                   >
                     {error}
+
+                    {needsVerification && (
+                      <button
+                        type="button"
+                        onClick={() => void handleResend()}
+                        disabled={isResending || !email.trim()}
+                        className="mt-3 inline-flex items-center gap-2 rounded-xl border border-red-300 px-4 py-2 text-xs font-bold text-red-800 transition hover:bg-red-100 disabled:opacity-60 dark:border-red-800 dark:text-red-200 dark:hover:bg-red-900/30"
+                      >
+                        {isResending
+                          ? t.login.resending
+                          : t.login.resendVerification}
+                      </button>
+                    )}
+
+                    {resendNotice && (
+                      <p className="mt-2 text-xs font-medium text-red-800 dark:text-red-200">
+                        {resendNotice}
+                      </p>
+                    )}
                   </div>
                 )}
 

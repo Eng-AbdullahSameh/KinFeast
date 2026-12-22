@@ -155,6 +155,16 @@ export const login = async (
       user: result.user,
     });
   } catch (error) {
+    if (error instanceof Error && error.message === "EMAIL_NOT_VERIFIED") {
+      res.status(403).json({
+        success: false,
+        code: "EMAIL_NOT_VERIFIED",
+        message:
+          "Confirm your email address before signing in. Check your inbox, or send the confirmation email again.",
+      });
+      return;
+    }
+
     if (
       error instanceof Error &&
       error.message === "ACCOUNT_SCHEDULED_FOR_DELETION"
@@ -529,5 +539,49 @@ export const resendVerification = async (
       success: false,
       message: "We could not send the email. Try again in a moment.",
     });
+  }
+};
+
+/**
+ * Resend the confirmation link for an address that cannot sign in yet. It
+ * always answers the same way, so it cannot be used to discover accounts.
+ */
+export const resendVerificationByEmail = async (
+  req: Request,
+  res: Response,
+): Promise<void> => {
+  const generic = {
+    success: true,
+    message:
+      "If that address still needs confirming, a new confirmation link is on its way.",
+  };
+
+  try {
+    const email =
+      typeof req.body?.email === "string"
+        ? req.body.email.trim().toLowerCase()
+        : "";
+
+    if (!email || !isMailConfigured()) {
+      res.status(200).json(generic);
+      return;
+    }
+
+    const user = await findUserByEmail(email);
+
+    if (!user || user.email_verified_at) {
+      res.status(200).json(generic);
+      return;
+    }
+
+    const token = await createAuthToken(user.id, "email_verification", 1440);
+    const link = `${getAppUrl()}/verify-email?token=${token}`;
+
+    await sendMail({ to: user.email, ...verificationEmail(user.name, link) });
+
+    res.status(200).json(generic);
+  } catch (error) {
+    console.error("Public resend verification error:", error);
+    res.status(200).json(generic);
   }
 };

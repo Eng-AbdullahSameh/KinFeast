@@ -11,7 +11,6 @@ import {
   Leaf,
   Clock,
   MessageCircle,
-  Award,
 } from "lucide-react";
 import { useLanguage } from "../../hooks/useLanguage";
 import { translations } from "../../i18n";
@@ -32,12 +31,15 @@ function WhoWeAreSection() {
     { icon: Clock, label: t.feast.tags.timeless },
   ];
 
-  const stats = [
-    { number: "2M+", label: t.stats.foodLovers, icon: Users },
-    { number: "15K+", label: t.stats.recipes, icon: Utensils },
-    { number: "4.9★", label: t.stats.averageRating, icon: Award },
-    { number: "180+", label: t.stats.countries, icon: Globe },
-  ];
+  // Hidden until the platform has real numbers to show. The copy and the
+  // markup stay here so they can be switched back on without rewriting them;
+  // restoring them also needs `Award` back in the lucide-react import.
+  // const stats = [
+  //   { number: "2M+", label: t.stats.foodLovers, icon: Users },
+  //   { number: "15K+", label: t.stats.recipes, icon: Utensils },
+  //   { number: "4.9★", label: t.stats.averageRating, icon: Award },
+  //   { number: "180+", label: t.stats.countries, icon: Globe },
+  // ];
 
   return (
     <section className="relative overflow-hidden bg-transparent py-24 sm:py-32">
@@ -163,8 +165,9 @@ function WhoWeAreSection() {
           </div>
         </div>
 
-        {/* Stats */}
-        <div className="mx-auto mt-16 grid max-w-5xl grid-cols-2 gap-6 md:grid-cols-4">
+        {/* Stats — hidden until real numbers exist. Uncomment together with the
+            `stats` array above. */}
+        {/* <div className="mx-auto mt-16 grid max-w-5xl grid-cols-2 gap-6 md:grid-cols-4">
           {stats.map((stat) => (
             <div
               key={stat.label}
@@ -181,7 +184,7 @@ function WhoWeAreSection() {
               </div>
             </div>
           ))}
-        </div>
+        </div> */}
 
         {/* Brand Statement */}
         <div className="relative mx-auto mt-20 max-w-4xl">
