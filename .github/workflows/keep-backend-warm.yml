@@ -1,0 +1,13 @@
+name: Keep KinFeast backend warm
+
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+
+jobs:
+  ping-health:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping backend health endpoint
+        run: curl --fail --silent --max-time 30 --output /dev/null https://kinfeast-backend.vercel.app/api/health
