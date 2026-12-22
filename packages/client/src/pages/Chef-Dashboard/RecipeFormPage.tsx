@@ -26,8 +26,10 @@ import { getCuisines, getRecipeCategories } from "../../api/recipes.api";
 import {
   importRecipeFromLink,
   importRecipeFromText,
+  importRecipeFromVideo,
   importRecipeFromYoutube,
   RecipeImportError,
+  uploadVideoToCloudinary,
   type ImportedRecipe,
 } from "../../api/recipe-import.api";
 import { uploadRecipeImage } from "../../api/uploads.api";
@@ -56,6 +58,10 @@ interface Option {
   name: string;
 }
 
+/** The import limits shown to the chef, and the ones the upload enforces. */
+const MAX_VIDEO_BYTES = 25 * 1024 * 1024;
+const MAX_VIDEO_SECONDS = 120;
+
 let rowCounter = 0;
 
 const nextKey = () => {
@@ -81,6 +87,7 @@ function RecipeFormPage() {
   useDocumentTitle(isEdit ? t.editDocTitle : t.newDocTitle);
 
   const coverInputRef = useRef<HTMLInputElement>(null);
+  const videoInputRef = useRef<HTMLInputElement>(null);
   const galleryInputRef = useRef<HTMLInputElement>(null);
 
   const [categories, setCategories] = useState<Option[]>([]);
@@ -116,13 +123,14 @@ function RecipeFormPage() {
   const [importLink, setImportLink] = useState("");
   const [importText, setImportText] = useState("");
   const [importingKind, setImportingKind] = useState<
-    "link" | "text" | "youtube" | null
+    "link" | "text" | "youtube" | "video" | null
   >(null);
+  const [uploadProgress, setUploadProgress] = useState<number | null>(null);
   const [importError, setImportError] = useState("");
   const [importServings, setImportServings] = useState<number | null>(null);
-  const [importedSource, setImportedSource] = useState<"page" | "text" | null>(
-    null,
-  );
+  const [importedSource, setImportedSource] = useState<
+    "page" | "text" | "video" | null
+  >(null);
 
   useEffect(() => {
     window.scrollTo({ top: 0 });
@@ -267,7 +275,7 @@ function RecipeFormPage() {
 
   const applyImportedRecipe = (
     recipe: ImportedRecipe,
-    source: "page" | "text",
+    source: "page" | "text" | "video",
   ) => {
     setTitle(recipe.title);
     setDescription(recipe.description ?? "");
@@ -335,10 +343,84 @@ function RecipeFormPage() {
                 ? t.importRateLimited
                 : code === "NO_CAPTIONS"
                   ? t.importNoCaptions
-                  : t.importError,
+                  : code === "VIDEO_TOO_LARGE"
+                    ? t.importVideoTooLarge
+                    : code === "UPLOAD_FAILED"
+                      ? t.importVideoFailed
+                      : t.importError,
       );
     } finally {
       setImportingKind(null);
+    }
+  };
+
+  const readVideoSeconds = (file: File): Promise<number | null> =>
+    new Promise((resolve) => {
+      const element = document.createElement("video");
+      const url = URL.createObjectURL(file);
+
+      const finish = (seconds: number | null) => {
+        URL.revokeObjectURL(url);
+        resolve(seconds);
+      };
+
+      element.preload = "metadata";
+      element.onloadedmetadata = () =>
+        finish(Number.isFinite(element.duration) ? element.duration : null);
+      element.onerror = () => finish(null);
+      element.src = url;
+    });
+
+  const handleVideoFile = async (file: File | undefined) => {
+    if (!file) return;
+
+    if (file.size > MAX_VIDEO_BYTES) {
+      setImportError(t.importVideoTooLarge);
+
+      return;
+    }
+
+    const seconds = await readVideoSeconds(file);
+
+    if (seconds !== null && seconds > MAX_VIDEO_SECONDS) {
+      setImportError(t.importVideoTooLong);
+
+      return;
+    }
+
+    setImportingKind("video");
+    setUploadProgress(0);
+    setImportError("");
+    setImportedSource(null);
+    setImportServings(null);
+
+    try {
+      const uploaded = await uploadVideoToCloudinary(file, setUploadProgress);
+      const result = await importRecipeFromVideo(
+        uploaded.publicId,
+        uploaded.format,
+        language,
+      );
+
+      applyImportedRecipe(result.recipe, "video");
+    } catch (importFailure) {
+      const code =
+        importFailure instanceof RecipeImportError
+          ? importFailure.code
+          : "IMPORT_FAILED";
+
+      setImportError(
+        code === "VIDEO_TOO_LARGE"
+          ? t.importVideoTooLarge
+          : code === "UPLOAD_FAILED" || code === "INVALID_UPLOAD"
+            ? t.importVideoFailed
+            : code === "RATE_LIMITED"
+              ? t.importRateLimited
+              : t.importError,
+      );
+    } finally {
+      setImportingKind(null);
+      setUploadProgress(null);
     }
   };
 
@@ -607,31 +689,48 @@ function RecipeFormPage() {
                 </div>
               </div>
 
-              {/* Designed and waiting for the Cloudinary credentials: the browser
-                  will upload the file straight to Cloudinary and the server will
-                  send the link on to the model, never the file itself. */}
-              <div className="rounded-2xl border border-dashed border-stone-300 p-4 dark:border-stone-700">
-                <label
-                  htmlFor="recipe-import-video"
-                  className={labelClass}
-                >
+              <div>
+                <label htmlFor="recipe-import-video" className={labelClass}>
                   {t.importVideoLabel}
                 </label>
 
                 <input
+                  ref={videoInputRef}
                   id="recipe-import-video"
                   type="file"
                   accept="video/mp4,video/quicktime,video/webm"
-                  disabled
                   aria-describedby="recipe-import-video-note"
-                  className="mt-2 block w-full cursor-not-allowed rounded-2xl border border-stone-200 bg-stone-100 px-4 py-3 text-sm text-stone-500 file:me-3 file:rounded-xl file:border-0 file:bg-stone-200 file:px-3 file:py-1.5 file:text-xs file:font-semibold dark:border-stone-700 dark:bg-stone-950 dark:text-stone-500 dark:file:bg-stone-800"
+                  className="sr-only"
+                  onChange={(event) =>
+                    void handleVideoFile(event.target.files?.[0])
+                  }
                 />
+
+                <div className="mt-2 flex flex-wrap items-center gap-3">
+                  <button
+                    type="button"
+                    onClick={() => videoInputRef.current?.click()}
+                    disabled={importingKind !== null}
+                    className="inline-flex items-center gap-2 rounded-2xl border border-stone-200 bg-white px-4 py-3 text-sm font-semibold text-stone-700 transition hover:border-orange-300 hover:text-orange-700 disabled:opacity-60 dark:border-stone-700 dark:bg-stone-950 dark:text-stone-200"
+                  >
+                    {importingKind === "video" ? (
+                      <LoaderCircle size={16} className="animate-spin" />
+                    ) : (
+                      <Upload size={16} />
+                    )}
+                    {importingKind === "video"
+                      ? uploadProgress === null
+                        ? t.importReading
+                        : `${t.importUploading} ${uploadProgress}%`
+                      : t.importVideoButton}
+                  </button>
+                </div>
 
                 <p
                   id="recipe-import-video-note"
                   className="mt-2 text-xs text-stone-500 dark:text-stone-400"
                 >
-                  {t.importVideoNote}
+                  {t.importVideoLimits}
                 </p>
               </div>
 
@@ -680,7 +779,9 @@ function RecipeFormPage() {
                 <p className="font-semibold">
                   {importedSource === "page"
                     ? t.importFilledPage
-                    : t.importFilledText}
+                    : importedSource === "video"
+                      ? t.importFilledVideo
+                      : t.importFilledText}
                   {importServings
                     ? ` · ${t.importServingsLabel}: ${importServings}`
                     : ""}

@@ -105,3 +105,115 @@ export const importRecipeFromYoutube = (
   language: "ar" | "en",
 ): Promise<RecipeImportResult> =>
   post("/recipe-import/youtube", { url, language });
+
+export interface VideoUploadSignature {
+  cloudName: string;
+  apiKey: string;
+  uploadUrl: string;
+  folder: string;
+  allowedFormats: string;
+  timestamp: number;
+  signature: string;
+}
+
+interface SignatureResponse {
+  success: boolean;
+  upload?: VideoUploadSignature;
+  code?: string;
+  message?: string;
+}
+
+/** A short-lived signature so the browser can upload straight to Cloudinary. */
+export async function requestVideoUploadSignature(): Promise<VideoUploadSignature> {
+  const response = await apiClient.post<SignatureResponse>(
+    "/recipe-import/video/signature",
+  );
+
+  if (!response.data.success || !response.data.upload) {
+    throw new RecipeImportError(
+      response.data.code ?? "IMPORT_FAILED",
+      response.data.message ?? "Unable to start the upload.",
+    );
+  }
+
+  return response.data.upload;
+}
+
+export interface UploadedVideo {
+  publicId: string;
+  format: string;
+}
+
+/**
+ * Posts the file straight to Cloudinary, never through our API: the function
+ * body cap is far smaller than a video.
+ */
+export const uploadVideoToCloudinary = async (
+  file: File,
+  onProgress?: (percent: number) => void,
+): Promise<UploadedVideo> => {
+  const signature = await requestVideoUploadSignature();
+  const body = new FormData();
+
+  body.append("file", file);
+  body.append("api_key", signature.apiKey);
+  body.append("timestamp", String(signature.timestamp));
+  body.append("signature", signature.signature);
+  body.append("folder", signature.folder);
+  body.append("allowed_formats", signature.allowedFormats);
+
+  return new Promise<UploadedVideo>((resolve, reject) => {
+    const request = new XMLHttpRequest();
+
+    request.open("POST", signature.uploadUrl);
+
+    request.upload.onprogress = (event) => {
+      if (event.lengthComputable && onProgress) {
+        onProgress(Math.round((event.loaded / event.total) * 100));
+      }
+    };
+
+    request.onerror = () =>
+      reject(
+        new RecipeImportError("UPLOAD_FAILED", "Unable to upload that video."),
+      );
+
+    request.onload = () => {
+      if (request.status < 200 || request.status >= 300) {
+        reject(
+          new RecipeImportError("UPLOAD_FAILED", "Unable to upload that video."),
+        );
+
+        return;
+      }
+
+      try {
+        const parsed = JSON.parse(request.responseText) as {
+          public_id?: string;
+          format?: string;
+        };
+
+        if (!parsed.public_id) throw new Error("missing id");
+
+        resolve({
+          publicId: parsed.public_id,
+          format: parsed.format ?? file.name.split(".").pop() ?? "mp4",
+        });
+      } catch {
+        reject(
+          new RecipeImportError("UPLOAD_FAILED", "Unable to upload that video."),
+        );
+      }
+    };
+
+    request.send(body);
+  });
+};
+
+/** Turns the uploaded video into the form fields. The server deletes both copies. */
+export const importRecipeFromVideo = (
+  publicId: string,
+  format: string,
+  language: "ar" | "en",
+): Promise<RecipeImportResult> =>
+  post("/recipe-import/video", { publicId, format, language });

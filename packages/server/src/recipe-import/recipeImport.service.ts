@@ -8,6 +8,11 @@ import {
 } from "./geminiRecipe.js";
 import { readRecipePage, RecipeLinkError } from "./recipeLink.js";
 import {
+  activateGeminiFile,
+  prepareVideoForGemini,
+  VideoImportError,
+} from "./videoImport.js";
+import {
   extractVideoId,
   fetchVideoTranscript,
   TranscriptError,
@@ -19,6 +24,10 @@ export type RecipeImportErrorCode =
   | "NO_CAPTIONS"
   | "YOUTUBE_UNREACHABLE"
   | "PAGE_UNREADABLE"
+  | "VIDEO_NOT_CONFIGURED"
+  | "INVALID_UPLOAD"
+  | "VIDEO_TOO_LARGE"
+  | "VIDEO_UNREADABLE"
   | "TEXT_TOO_SHORT"
   | "GEMINI_NOT_CONFIGURED"
   | "GEMINI_FAILED"
@@ -33,7 +42,7 @@ export class RecipeImportError extends Error {
   }
 }
 
-export type RecipeImportSource = "youtube" | "page" | "text";
+export type RecipeImportSource = "youtube" | "page" | "text" | "video";
 
 export interface RecipeImportResult {
   recipe: ExtractedRecipe;
@@ -62,10 +71,11 @@ const runExtraction = async (
   text: string,
   categories: RecipeCategoryOption[],
   language: RecipeLanguage,
-  source: "transcript" | "page" | "text",
+  source: "transcript" | "page" | "text" | "video",
+  video?: { mimeType: string; fileUri: string },
 ): Promise<ExtractedRecipe> => {
   try {
-    return await extractRecipeFromText(text, categories, language, source);
+    return await extractRecipeFromText(text, categories, language, source, video);
   } catch (error) {
     if (error instanceof RecipeExtractionError) {
       throw new RecipeImportError(error.code);
@@ -213,4 +223,47 @@ export const importRecipeFromPastedText = async (
   );
 
   return { recipe, source: "text" };
+};
+
+/**
+ * Reads a recipe from a video the chef uploaded. The file was uploaded straight
+ * to Cloudinary by the browser; it is fetched back, handed to Gemini, and both
+ * copies are deleted before this returns, whatever the outcome.
+ */
+export const importRecipeFromVideo = async (
+  rawPublicId: unknown,
+  rawFormat: unknown,
+  rawLanguage: unknown,
+): Promise<RecipeImportResult> => {
+  const language = readLanguage(rawLanguage);
+  const categories = await readCategories();
+
+  let prepared;
+
+  try {
+    prepared = await prepareVideoForGemini(rawPublicId, rawFormat);
+  } catch (error) {
+    if (error instanceof VideoImportError) {
+      throw new RecipeImportError(
+        error.code === "GEMINI_FAILED"
+          ? "GEMINI_FAILED"
+          : (error.code as RecipeImportErrorCode),
+      );
+    }
+
+    throw new RecipeImportError("VIDEO_UNREADABLE");
+  }
+
+  try {
+    await activateGeminiFile(prepared.file);
+
+    const recipe = await runExtraction("", categories, language, "video", {
+      mimeType: "video/mp4",
+      fileUri: prepared.file.uri,
+    });
+
+    return { recipe, source: "video" };
+  } finally {
+    await prepared.cleanup();
+  }
 };
