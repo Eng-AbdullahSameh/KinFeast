@@ -9,5 +9,6 @@ export const search = {
   recipes: "وصفات",
   chefs: "شيفات",
   ingredients: "مكوّنات",
-  recipesCount: "وصفة",
+  recipesCount: "وصفات",
+  recipesCountOne: "وصفة",
 } as const;

@@ -10,4 +10,5 @@ export const search = {
   chefs: "Chefs",
   ingredients: "Ingredients",
   recipesCount: "recipes",
+  recipesCountOne: "recipe",
 } as const;

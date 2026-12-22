@@ -269,7 +269,10 @@ export default function SearchOverlay({ open, onClose }: SearchOverlayProps) {
                             {chef.name}
                           </span>
                           <span className="block truncate text-xs text-stone-500 dark:text-stone-400">
-                            {chef.recipe_count} {t.recipesCount}
+                            {chef.recipe_count}{" "}
+                            {chef.recipe_count === 1
+                              ? t.recipesCountOne
+                              : t.recipesCount}
                           </span>
                         </span>
                       </button>
