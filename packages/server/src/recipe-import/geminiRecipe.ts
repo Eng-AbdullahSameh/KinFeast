@@ -9,8 +9,9 @@
 const API_BASE = "https://generativelanguage.googleapis.com/v1beta/models";
 const DEFAULT_MODEL = "gemini-3.8-flash";
 const FALLBACK_MODEL = "gemini-flash-latest";
-const FALLBACK_MODEL_2 = "gemini-3.5-flash-lite";
-const REQUEST_TIMEOUT_MS = 60_000;
+const FALLBACK_MODEL_2 = "gemini-3.6-flash";
+const FALLBACK_MODEL_3 = "gemini-3.5-flash-lite";
+const REQUEST_TIMEOUT_MS = 20_000;
 
 export type RecipeLanguage = "ar" | "en";
 
@@ -54,7 +55,11 @@ const RETRY_STATUSES = new Set([404, 429, 500, 502, 503]);
 
 const modelCandidates = (): string[] =>
   Array.from(
-    new Set([modelName(), FALLBACK_MODEL, FALLBACK_MODEL_2].filter(Boolean)),
+    new Set(
+      [modelName(), FALLBACK_MODEL, FALLBACK_MODEL_2, FALLBACK_MODEL_3].filter(
+        Boolean,
+      ),
+    ),
   );
 
 const SYSTEM_PROMPT = [
@@ -305,6 +310,13 @@ export const extractRecipeFromTranscript = async (
     if (result.ok) return normalizeRecipe(readJsonAnswer(result.payload), categories);
 
     lastFailure = { status: result.status, message: result.message };
+
+    console.error(
+      "[recipe-import] Gemini attempt failed:",
+      model,
+      result.status,
+      result.message.slice(0, 200),
+    );
 
     if (!RETRY_STATUSES.has(result.status)) break;
   }
