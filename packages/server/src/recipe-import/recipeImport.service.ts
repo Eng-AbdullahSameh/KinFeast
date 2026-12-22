@@ -11,6 +11,7 @@ import {
 import { readRecipePage, RecipeLinkError } from "./recipeLink.js";
 import {
   deleteGeminiFile,
+  findGeminiFileByDisplayName,
   readGeminiFile,
   VideoImportError,
 } from "./videoImport.js";
@@ -20,6 +21,9 @@ import {
   TranscriptError,
 } from "./youtubeTranscript.js";
 
+/** How long the server keeps looking for an upload whose reply the page could not read. */
+const UPLOAD_GRACE_MS = 90 * 1000;
+
 export type RecipeImportErrorCode =
   | "INVALID_URL"
   | "VIDEO_UNAVAILABLE"
@@ -28,6 +32,7 @@ export type RecipeImportErrorCode =
   | "PAGE_UNREADABLE"
   | "VIDEO_NOT_CONFIGURED"
   | "INVALID_UPLOAD"
+  | "UPLOAD_FAILED"
   | "VIDEO_TOO_LARGE"
   | "VIDEO_UNREADABLE"
   | "TEXT_TOO_SHORT"
@@ -243,26 +248,61 @@ export const runVideoImportStep = async (
   rawFileName: unknown,
   rawLanguage: unknown,
   rawAttempt: unknown,
+  rawDisplayName?: unknown,
+  rawStartedAt?: unknown,
 ): Promise<VideoStepResult> => {
   const language = readLanguage(rawLanguage);
   const attempt = Math.max(0, Math.floor(Number(rawAttempt) || 0));
-
-  if (typeof rawFileName !== "string") {
-    throw new RecipeImportError("INVALID_UPLOAD");
-  }
+  const displayName =
+    typeof rawDisplayName === "string" ? rawDisplayName.trim() : "";
+  const startedAt = Number(rawStartedAt);
+  const knownName =
+    typeof rawFileName === "string" && rawFileName.startsWith("files/")
+      ? rawFileName
+      : "";
 
   let file;
 
-  try {
-    file = await readGeminiFile(rawFileName);
-  } catch (error) {
-    if (error instanceof VideoImportError) {
-      throw new RecipeImportError(
-        error.code === "INVALID_UPLOAD" ? "INVALID_UPLOAD" : "VIDEO_UNREADABLE",
-      );
+  if (!knownName) {
+    // The browser could not read Google's reply, so it has no file name. The
+    // display name it was given before the upload is enough to find the file.
+    if (!displayName) throw new RecipeImportError("INVALID_UPLOAD");
+
+    let found;
+
+    try {
+      found = await findGeminiFileByDisplayName(displayName);
+    } catch (error) {
+      if (error instanceof VideoImportError) {
+        throw new RecipeImportError(
+          error.code === "INVALID_UPLOAD" ? "INVALID_UPLOAD" : "VIDEO_UNREADABLE",
+        );
+      }
+
+      throw new RecipeImportError("VIDEO_UNREADABLE");
     }
 
-    throw new RecipeImportError("VIDEO_UNREADABLE");
+    if (!found) {
+      const waited = Number.isFinite(startedAt) ? Date.now() - startedAt : 0;
+
+      if (waited < UPLOAD_GRACE_MS) return { status: "processing" };
+
+      throw new RecipeImportError("UPLOAD_FAILED");
+    }
+
+    file = found;
+  } else {
+    try {
+      file = await readGeminiFile(knownName);
+    } catch (error) {
+      if (error instanceof VideoImportError) {
+        throw new RecipeImportError(
+          error.code === "INVALID_UPLOAD" ? "INVALID_UPLOAD" : "VIDEO_UNREADABLE",
+        );
+      }
+
+      throw new RecipeImportError("VIDEO_UNREADABLE");
+    }
   }
 
   if (file.state === "PROCESSING") return { status: "processing" };

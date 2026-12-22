@@ -60,7 +60,7 @@ export const isAllowedVideoType = (mimeType: string): boolean =>
 export const createUploadSession = async (
   sizeBytes: unknown,
   mimeType: unknown,
-): Promise<{ uploadUrl: string }> => {
+): Promise<{ uploadUrl: string; displayName: string }> => {
   if (!isVideoImportConfigured()) {
     throw new VideoImportError("VIDEO_NOT_CONFIGURED");
   }
@@ -76,6 +76,8 @@ export const createUploadSession = async (
 
   if (!isAllowedVideoType(type)) throw new VideoImportError("INVALID_UPLOAD");
 
+  const displayName = `${IMPORT_DISPLAY_PREFIX}-${Date.now()}`;
+
   let response: Response;
 
   try {
@@ -89,9 +91,7 @@ export const createUploadSession = async (
         "x-goog-upload-header-content-type": type,
         "content-type": "application/json",
       },
-      body: JSON.stringify({
-        file: { display_name: `${IMPORT_DISPLAY_PREFIX}-${Date.now()}` },
-      }),
+      body: JSON.stringify({ file: { display_name: displayName } }),
       signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
     });
   } catch {
@@ -102,7 +102,54 @@ export const createUploadSession = async (
 
   if (!response.ok || !uploadUrl) throw new VideoImportError("GEMINI_FAILED");
 
-  return { uploadUrl };
+  return { uploadUrl, displayName };
+};
+
+/**
+ * Finds the file the browser just uploaded.
+ *
+ * The browser cannot read Google's answer to its upload: the successful reply
+ * carries no Access-Control-Allow-Origin, so the page is not allowed to see the
+ * file name. The name it needs is the display name the session set before the
+ * upload started, so the server looks it up here instead.
+ */
+export const findGeminiFileByDisplayName = async (
+  displayName: string,
+): Promise<GeminiFile | null> => {
+  if (!isVideoImportConfigured()) {
+    throw new VideoImportError("VIDEO_NOT_CONFIGURED");
+  }
+
+  if (!displayName.startsWith(IMPORT_DISPLAY_PREFIX)) {
+    throw new VideoImportError("INVALID_UPLOAD");
+  }
+
+  let response: Response;
+
+  try {
+    const url = new URL(`${GEMINI_FILES_URL}/v1beta/files`);
+
+    url.searchParams.set("pageSize", "50");
+
+    response = await fetch(url, {
+      headers: { "x-goog-api-key": apiKey() },
+      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+    });
+  } catch {
+    throw new VideoImportError("GEMINI_FAILED");
+  }
+
+  if (!response.ok) throw new VideoImportError("GEMINI_FAILED");
+
+  const payload = (await response.json()) as {
+    files?: (GeminiFile & { displayName?: string })[];
+  };
+
+  const match = (payload.files ?? []).find(
+    (file) => file.displayName === displayName && file.name,
+  );
+
+  return match ?? null;
 };
 
 const filePath = (name: string): string =>
@@ -158,7 +205,9 @@ export const deleteGeminiFile = async (name: string): Promise<void> => {
  * also removes Files API uploads on its own after 48 hours, so this is the
  * earlier of the two.
  */
-export const sweepGeminiImports = async (): Promise<{
+export const sweepGeminiImports = async (
+  force = false,
+): Promise<{
   scanned: number;
   deleted: number;
 }> => {
@@ -198,7 +247,7 @@ export const sweepGeminiImports = async (): Promise<{
 
         const createdAt = file.createTime ? Date.parse(file.createTime) : NaN;
 
-        if (Number.isFinite(createdAt) && Date.now() - createdAt > SWEEP_AGE_MS) {
+        if (force || (Number.isFinite(createdAt) && Date.now() - createdAt > SWEEP_AGE_MS)) {
           await deleteGeminiFile(file.name);
           deleted += 1;
         }

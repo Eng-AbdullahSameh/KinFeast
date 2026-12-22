@@ -118,22 +118,30 @@ export interface VideoStepResult {
 export async function createVideoUploadSession(
   sizeBytes: number,
   mimeType: string,
-): Promise<string> {
+): Promise<{ uploadUrl: string; displayName: string }> {
   const response = await apiClient.post<{
     success: boolean;
     uploadUrl?: string;
+    displayName?: string;
     code?: string;
     message?: string;
   }>("/recipe-import/video/session", { sizeBytes, mimeType });
 
-  if (!response.data.success || !response.data.uploadUrl) {
+  if (
+    !response.data.success ||
+    !response.data.uploadUrl ||
+    !response.data.displayName
+  ) {
     throw new RecipeImportError(
       response.data.code ?? "IMPORT_FAILED",
       response.data.message ?? "Unable to start the upload.",
     );
   }
 
-  return response.data.uploadUrl;
+  return {
+    uploadUrl: response.data.uploadUrl,
+    displayName: response.data.displayName,
+  };
 }
 
 export interface UploadedVideo {
@@ -144,13 +152,17 @@ export interface UploadedVideo {
 /**
  * Puts the file straight on Google. The URL is a capability from our API, so no
  * key travels with it, and the bytes never touch our function.
+ *
+ * It resolves null when the browser cannot read Google's reply: that reply
+ * carries no Access-Control-Allow-Origin, so a finished upload and a refused
+ * one look identical here. The server settles which it was.
  */
 export const uploadVideoToGemini = async (
   uploadUrl: string,
   file: File,
   onProgress?: (percent: number) => void,
-): Promise<UploadedVideo> =>
-  new Promise<UploadedVideo>((resolve, reject) => {
+): Promise<UploadedVideo | null> =>
+  new Promise<UploadedVideo | null>((resolve) => {
     const request = new XMLHttpRequest();
 
     request.open("POST", uploadUrl);
@@ -164,16 +176,11 @@ export const uploadVideoToGemini = async (
       }
     };
 
-    request.onerror = () =>
-      reject(
-        new RecipeImportError("UPLOAD_FAILED", "Unable to upload that video."),
-      );
+    request.onerror = () => resolve(null);
 
     request.onload = () => {
       if (request.status < 200 || request.status >= 300) {
-        reject(
-          new RecipeImportError("UPLOAD_FAILED", "Unable to upload that video."),
-        );
+        resolve(null);
 
         return;
       }
@@ -187,9 +194,7 @@ export const uploadVideoToGemini = async (
 
         resolve({ name: parsed.file.name, uri: parsed.file.uri });
       } catch {
-        reject(
-          new RecipeImportError("UPLOAD_FAILED", "Unable to upload that video."),
-        );
+        resolve(null);
       }
     };
 
@@ -201,10 +206,12 @@ export async function runVideoImportStep(
   fileName: string,
   language: "ar" | "en",
   attempt: number,
+  displayName?: string,
+  startedAt?: number,
 ): Promise<VideoStepResult> {
   const response = await apiClient.post<VideoStepResult & { success?: boolean }>(
     "/recipe-import/video/step",
-    { fileName, language, attempt },
+    { fileName, language, attempt, displayName, startedAt },
   );
 
   return response.data;

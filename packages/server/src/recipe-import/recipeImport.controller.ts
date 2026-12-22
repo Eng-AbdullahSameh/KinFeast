@@ -39,7 +39,11 @@ const ERRORS: Record<RecipeImportErrorCode, [number, string]> = {
   TEXT_TOO_SHORT: [400, "Paste a little more text so we can find the recipe."],
   VIDEO_NOT_CONFIGURED: [503, "Video import is not set up on this server."],
   INVALID_UPLOAD: [400, "That upload could not be found. Try choosing the file again."],
-  VIDEO_TOO_LARGE: [413, "That video is too large. Keep it under 25MB."],
+  UPLOAD_FAILED: [
+    422,
+    "That video did not reach us. Check your connection and try again.",
+  ],
+  VIDEO_TOO_LARGE: [413, "That video is too large. Keep it under 200MB."],
   VIDEO_UNREADABLE: [422, "We couldn't read that video. Try another file."],
   GEMINI_NOT_CONFIGURED: [503, "Recipe import is not set up on this server."],
   GEMINI_FAILED: [
@@ -148,7 +152,11 @@ export const createVideoSessionController = async (
   try {
     const session = await createUploadSession(body.sizeBytes, body.mimeType);
 
-    res.status(200).json({ success: true, uploadUrl: session.uploadUrl });
+    res.status(200).json({
+      success: true,
+      uploadUrl: session.uploadUrl,
+      displayName: session.displayName,
+    });
   } catch (error) {
     fail(res, error);
   }
@@ -180,6 +188,8 @@ export const videoImportStepController = async (
       body.fileName,
       body.language,
       body.attempt,
+      body.displayName,
+      body.startedAt,
     );
 
     res.status(200).json({ success: true, ...result });
@@ -197,7 +207,7 @@ export const cleanupImportsController = async (
   res: Response,
 ): Promise<void> => {
   try {
-    const result = await sweepGeminiImports();
+    const result = await sweepGeminiImports(_req.query.force === "1");
 
     res.status(200).json({ success: true, ...result });
   } catch (error) {

@@ -410,12 +410,13 @@ function RecipeFormPage() {
     setImportServings(null);
 
     try {
-      const uploadUrl = await createVideoUploadSession(
+      const session = await createVideoUploadSession(
         file.size,
         file.type || "video/mp4",
       );
+      const startedAt = Date.now();
       const uploaded = await uploadVideoToGemini(
-        uploadUrl,
+        session.uploadUrl,
         file,
         setUploadProgress,
       );
@@ -425,7 +426,13 @@ function RecipeFormPage() {
       let attempt = 0;
 
       for (let poll = 0; poll < VIDEO_POLL_LIMIT; poll += 1) {
-        const step = await runVideoImportStep(uploaded.name, language, attempt);
+        const step = await runVideoImportStep(
+          uploaded?.name ?? "",
+          language,
+          attempt,
+          session.displayName,
+          startedAt,
+        );
 
         if (step.status === "done" && step.recipe) {
           applyImportedRecipe(step.recipe, "video");
