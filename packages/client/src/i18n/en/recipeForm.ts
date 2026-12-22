@@ -86,6 +86,8 @@ export const recipeForm = {
   importCaution: "Check the ingredients and steps before publishing.",
   importLinkFailed: "We couldn't read that page. Paste the recipe text instead.",
   importTextTooShort: "Paste a little more text so we can find the recipe.",
+  importBusy: "The AI service is busy right now. Try again in a little while.",
+  importRetry: "Try again",
   importServingsLabel: "Servings",
   importInvalidUrl: "Paste a link to the recipe.",
   importRateLimited:

@@ -4,6 +4,7 @@ import {
   Link as LinkIcon,
   LoaderCircle,
   Plus,
+  RefreshCw,
   Sparkles,
   Trash2,
   Upload,
@@ -127,6 +128,8 @@ function RecipeFormPage() {
   >(null);
   const [uploadProgress, setUploadProgress] = useState<number | null>(null);
   const [importError, setImportError] = useState("");
+  const [importBusy, setImportBusy] = useState(false);
+  const retryImportRef = useRef<(() => void) | null>(null);
   const [importServings, setImportServings] = useState<number | null>(null);
   const [importedSource, setImportedSource] = useState<
     "page" | "text" | "video" | null
@@ -311,6 +314,8 @@ function RecipeFormPage() {
 
     setImportingKind(kind);
     setImportError("");
+    setImportBusy(false);
+    retryImportRef.current = null;
     setImportedSource(null);
     setImportServings(null);
 
@@ -332,22 +337,27 @@ function RecipeFormPage() {
           ? importFailure.code
           : "IMPORT_FAILED";
 
+      const overloaded = code === "GEMINI_BUSY";
+
+      setImportBusy(overloaded);
+      retryImportRef.current = overloaded
+        ? () => void handleImport(kind)
+        : null;
+
       setImportError(
-        code === "INVALID_URL"
-          ? t.importInvalidUrl
-          : code === "PAGE_UNREADABLE"
-            ? t.importLinkFailed
-            : code === "TEXT_TOO_SHORT"
-              ? t.importTextTooShort
-              : code === "RATE_LIMITED"
-                ? t.importRateLimited
-                : code === "NO_CAPTIONS"
-                  ? t.importNoCaptions
-                  : code === "VIDEO_TOO_LARGE"
-                    ? t.importVideoTooLarge
-                    : code === "UPLOAD_FAILED"
-                      ? t.importVideoFailed
-                      : t.importError,
+        overloaded
+          ? t.importBusy
+          : code === "INVALID_URL"
+            ? t.importInvalidUrl
+            : code === "PAGE_UNREADABLE"
+              ? t.importLinkFailed
+              : code === "TEXT_TOO_SHORT"
+                ? t.importTextTooShort
+                : code === "RATE_LIMITED"
+                  ? t.importRateLimited
+                  : code === "NO_CAPTIONS"
+                    ? t.importNoCaptions
+                    : t.importError,
       );
     } finally {
       setImportingKind(null);
@@ -391,6 +401,8 @@ function RecipeFormPage() {
     setImportingKind("video");
     setUploadProgress(0);
     setImportError("");
+    setImportBusy(false);
+    retryImportRef.current = null;
     setImportedSource(null);
     setImportServings(null);
 
@@ -409,14 +421,23 @@ function RecipeFormPage() {
           ? importFailure.code
           : "IMPORT_FAILED";
 
+      const overloaded = code === "GEMINI_BUSY";
+
+      setImportBusy(overloaded);
+      retryImportRef.current = overloaded
+        ? () => void handleVideoFile(file)
+        : null;
+
       setImportError(
-        code === "VIDEO_TOO_LARGE"
-          ? t.importVideoTooLarge
-          : code === "UPLOAD_FAILED" || code === "INVALID_UPLOAD"
-            ? t.importVideoFailed
-            : code === "RATE_LIMITED"
-              ? t.importRateLimited
-              : t.importError,
+        overloaded
+          ? t.importBusy
+          : code === "VIDEO_TOO_LARGE"
+            ? t.importVideoTooLarge
+            : code === "UPLOAD_FAILED" || code === "INVALID_UPLOAD"
+              ? t.importVideoFailed
+              : code === "RATE_LIMITED"
+                ? t.importRateLimited
+                : t.importError,
       );
     } finally {
       setImportingKind(null);
@@ -772,6 +793,22 @@ function RecipeFormPage() {
               >
                 {importError}
               </p>
+            )}
+
+            {importBusy && retryImportRef.current && (
+              <button
+                type="button"
+                onClick={() => retryImportRef.current?.()}
+                disabled={importingKind !== null}
+                className="mt-3 inline-flex items-center gap-2 rounded-2xl bg-orange-700 px-5 py-3 text-sm font-bold text-white transition hover:bg-orange-800 disabled:opacity-70"
+              >
+                {importingKind !== null ? (
+                  <LoaderCircle size={16} className="animate-spin" />
+                ) : (
+                  <RefreshCw size={16} />
+                )}
+                {t.importRetry}
+              </button>
             )}
 
             {importedSource && (

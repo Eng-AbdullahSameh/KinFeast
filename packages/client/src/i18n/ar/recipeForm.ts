@@ -86,6 +86,8 @@ export const recipeForm = {
   importCaution: "راجع المقادير والخطوات قبل النشر.",
   importLinkFailed: "تعذّر قراءة هذه الصفحة. الصق نص الوصفة بدلاً من ذلك.",
   importTextTooShort: "الصق نصاً أطول قليلاً حتى نتمكن من إيجاد الوصفة.",
+  importBusy: "خدمة الذكاء الاصطناعي مشغولة حالياً. حاول مرة أخرى بعد قليل.",
+  importRetry: "حاول مرة أخرى",
   importServingsLabel: "عدد الأشخاص",
   importInvalidUrl: "الصق رابط الوصفة.",
   importRateLimited: "استوردت عدة وصفات هذه الساعة. جرّب بعد قليل.",

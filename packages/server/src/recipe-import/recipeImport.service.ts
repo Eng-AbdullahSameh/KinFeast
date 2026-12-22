@@ -31,6 +31,7 @@ export type RecipeImportErrorCode =
   | "TEXT_TOO_SHORT"
   | "GEMINI_NOT_CONFIGURED"
   | "GEMINI_FAILED"
+  | "GEMINI_BUSY"
   | "NO_CATEGORIES";
 
 export class RecipeImportError extends Error {

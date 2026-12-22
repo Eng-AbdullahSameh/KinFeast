@@ -9,9 +9,9 @@
 const API_BASE = "https://generativelanguage.googleapis.com/v1beta/models";
 const DEFAULT_MODEL = "gemini-3.8-flash";
 const FALLBACK_MODEL = "gemini-flash-latest";
-const FALLBACK_MODEL_2 = "gemini-3.6-flash";
-const FALLBACK_MODEL_3 = "gemini-3.5-flash-lite";
-const REQUEST_TIMEOUT_MS = 20_000;
+const FALLBACK_MODEL_2 = "gemini-3.5-flash-lite";
+const REQUEST_TIMEOUT_MS = 15_000;
+const OVERALL_BUDGET_MS = 45_000;
 
 export type RecipeLanguage = "ar" | "en";
 
@@ -32,9 +32,9 @@ export interface ExtractedRecipe {
 }
 
 export class RecipeExtractionError extends Error {
-  readonly code: "GEMINI_NOT_CONFIGURED" | "GEMINI_FAILED";
+  readonly code: "GEMINI_NOT_CONFIGURED" | "GEMINI_FAILED" | "GEMINI_BUSY";
 
-  constructor(code: "GEMINI_NOT_CONFIGURED" | "GEMINI_FAILED") {
+  constructor(code: "GEMINI_NOT_CONFIGURED" | "GEMINI_FAILED" | "GEMINI_BUSY") {
     super(code);
     this.code = code;
   }
@@ -48,19 +48,16 @@ const modelName = (): string =>
   process.env.GEMINI_MODEL?.trim() || DEFAULT_MODEL;
 
 /**
- * A busy or retired model is worth one more try on another one; a rejected
- * request is not, so only these statuses move on to the next model.
+ * Overload is the one thing worth stepping past: when a model is busy or does
+ * not answer at all, the next one in this short list gets one attempt. The same
+ * model is never asked twice, and a rejected request stops the chain.
  */
-const RETRY_STATUSES = new Set([404, 429, 500, 502, 503]);
+const isOverloaded = (status: number): boolean => status === 503 || status === 0;
 
 const modelCandidates = (): string[] =>
   Array.from(
-    new Set(
-      [modelName(), FALLBACK_MODEL, FALLBACK_MODEL_2, FALLBACK_MODEL_3].filter(
-        Boolean,
-      ),
-    ),
-  );
+    new Set([modelName(), FALLBACK_MODEL, FALLBACK_MODEL_2].filter(Boolean)),
+  ).slice(0, 3);
 
 export type RecipeSource = "transcript" | "page" | "text" | "video";
 
@@ -336,17 +333,22 @@ export const extractRecipeFromText = async (
   const system = systemPrompt(source);
   const schema = buildResponseSchema(categories.map((category) => category.id));
 
-  let lastFailure: { status: number; message: string } = {
-    status: 0,
-    message: "no model answered",
-  };
+  const startedAt = Date.now();
+  let everyAttemptWasOverload = true;
+  let lastStatus = 0;
+  let lastMessage = "no model answered";
 
   for (const model of modelCandidates()) {
+    if (Date.now() - startedAt > OVERALL_BUDGET_MS) break;
+
     const result = await requestGemini(model, prompt, schema, system, video);
 
-    if (result.ok) return normalizeRecipe(readJsonAnswer(result.payload), categories);
+    if (result.ok) {
+      return normalizeRecipe(readJsonAnswer(result.payload), categories);
+    }
 
-    lastFailure = { status: result.status, message: result.message };
+    lastStatus = result.status;
+    lastMessage = result.message;
 
     console.error(
       "[recipe-import] Gemini attempt failed:",
@@ -355,14 +357,20 @@ export const extractRecipeFromText = async (
       result.message.slice(0, 200),
     );
 
-    if (!RETRY_STATUSES.has(result.status)) break;
+    if (!isOverloaded(result.status)) {
+      everyAttemptWasOverload = false;
+      break;
+    }
   }
 
   console.error(
-    "[recipe-import] Gemini request failed:",
-    lastFailure.status,
-    lastFailure.message.slice(0, 300),
+    "[recipe-import] Gemini gave up:",
+    lastStatus,
+    lastMessage.slice(0, 200),
+    everyAttemptWasOverload ? "(overloaded)" : "",
   );
 
-  throw new RecipeExtractionError("GEMINI_FAILED");
+  throw new RecipeExtractionError(
+    everyAttemptWasOverload ? "GEMINI_BUSY" : "GEMINI_FAILED",
+  );
 };

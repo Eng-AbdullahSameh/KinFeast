@@ -46,6 +46,10 @@ const ERRORS: Record<RecipeImportErrorCode, [number, string]> = {
     502,
     "We couldn't build a recipe from this. Try another page, video or text.",
   ],
+  GEMINI_BUSY: [
+    503,
+    "The AI service is busy right now. Try again in a little while.",
+  ],
   NO_CATEGORIES: [503, "There are no recipe categories to fill in yet."],
 };
 
