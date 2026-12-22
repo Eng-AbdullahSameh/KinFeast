@@ -9,11 +9,21 @@ import {
   importRecipeFromYoutubeController,
   videoImportStepController,
 } from "./recipeImport.controller.js";
-import { recipeImportLimiter } from "./recipeImport.limiter.js";
+import {
+  recipeImportLimiter,
+  recipeImportStepLimiter,
+} from "./recipeImport.limiter.js";
 
 const router = Router();
 
 const chefOnly = [authenticateToken, requireRole("chef"), recipeImportLimiter];
+
+/** Same auth, wider budget: the client polls this while Google prepares the file. */
+const chefPolling = [
+  authenticateToken,
+  requireRole("chef"),
+  recipeImportStepLimiter,
+];
 
 router.post("/youtube", chefOnly, importRecipeFromYoutubeController);
 
@@ -23,7 +33,7 @@ router.post("/text", chefOnly, importRecipeFromTextController);
 
 router.post("/video/session", chefOnly, createVideoSessionController);
 
-router.post("/video/step", chefOnly, videoImportStepController);
+router.post("/video/step", chefPolling, videoImportStepController);
 
 /**
  * Left reachable on purpose: it only clears this feature's own leftovers. It
