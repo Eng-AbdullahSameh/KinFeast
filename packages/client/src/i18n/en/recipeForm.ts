@@ -61,4 +61,22 @@ export const recipeForm = {
   retry: "Try again",
   loading: "Loading recipe...",
   notOwner: "This recipe belongs to another chef.",
+  importTitle: "Import from a YouTube video",
+  importHint:
+    "Paste a YouTube link and we fill the form from the video's captions. You review and edit everything before saving.",
+  importUrlLabel: "YouTube video link",
+  importUrlPlaceholder: "https://www.youtube.com/watch?v=...",
+  importButton: "Extract the recipe",
+  importing: "Reading the video...",
+  importFilled: "Filled from the video's captions.",
+  importServingsLabel: "Servings",
+  importDisclaimer:
+    "This result is extracted from the video's transcript and the model can make mistakes, so check the ingredients and steps before publishing.",
+  importNoCaptions:
+    "This video has no transcript, so a recipe can't be extracted from it. Try another video that has captions.",
+  importInvalidUrl: "Paste a YouTube video link.",
+  importRateLimited:
+    "You have imported several recipes this hour. Try again a little later.",
+  importError:
+    "We couldn't extract a recipe from that video. Try another link.",
 } as const;

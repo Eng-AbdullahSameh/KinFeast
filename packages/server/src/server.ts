@@ -28,6 +28,7 @@ import collectionRoutes from "./collections/collection.routes.js";
 import recipeReportRoutes from "./reports/recipeReport.routes.js";
 import { isMailConfigured } from "./mail/mail.service.js";
 import publicApiRoutes from "./public-api/publicApi.routes.js";
+import recipeImportRoutes from "./recipe-import/recipeImport.routes.js";
 
 dotenv.config();
 const app = express();
@@ -59,6 +60,7 @@ app.use("/api", recipeMediaRoutes);
 app.use("/api", viewRoutes);
 app.use("/api/cuisines", cuisineRoutes);
 app.use("/api/recipe-categories", recipeCategoryRoutes);
+app.use("/api/recipe-import", recipeImportRoutes);
 app.use("/api/marketing", marketingRoutes);
 app.use("/api/uploads", uploadRoutes);
 app.use("/api/chefs", chefRoutes);

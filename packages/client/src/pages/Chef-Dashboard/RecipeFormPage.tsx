@@ -3,6 +3,7 @@ import {
   ImagePlus,
   LoaderCircle,
   Plus,
+  Sparkles,
   Trash2,
   Upload,
 } from "lucide-react";
@@ -21,6 +22,10 @@ import {
   type RecipeDifficulty,
 } from "../../api/chef-recipes.api";
 import { getCuisines, getRecipeCategories } from "../../api/recipes.api";
+import {
+  importRecipeFromYoutube,
+  RecipeImportError,
+} from "../../api/recipe-import.api";
 import { uploadRecipeImage } from "../../api/uploads.api";
 import { useDocumentTitle } from "../../hooks/useDocumentTitle";
 import { useLanguage } from "../../hooks/useLanguage";
@@ -103,6 +108,12 @@ function RecipeFormPage() {
   const [isUploadingCover, setIsUploadingCover] = useState(false);
   const [isUploadingGallery, setIsUploadingGallery] = useState(false);
   const [error, setError] = useState("");
+
+  const [importUrl, setImportUrl] = useState("");
+  const [isImporting, setIsImporting] = useState(false);
+  const [importError, setImportError] = useState("");
+  const [importServings, setImportServings] = useState<number | null>(null);
+  const [hasImported, setHasImported] = useState(false);
 
   useEffect(() => {
     window.scrollTo({ top: 0 });
@@ -243,6 +254,64 @@ function RecipeFormPage() {
     setIngredients((current) =>
       current.map((row) => (row.key === key ? { ...row, [field]: value } : row)),
     );
+  };
+
+  const handleImport = async () => {
+    const url = importUrl.trim();
+
+    if (!url) {
+      setImportError(t.importInvalidUrl);
+
+      return;
+    }
+
+    setIsImporting(true);
+    setImportError("");
+    setHasImported(false);
+    setImportServings(null);
+
+    try {
+      const { recipe } = await importRecipeFromYoutube(url, language);
+
+      setTitle(recipe.title);
+      setDescription(recipe.description ?? "");
+
+      if (recipe.categoryId) setCategoryId(String(recipe.categoryId));
+      if (recipe.cookingTimeMinutes) {
+        setCookingTime(String(recipe.cookingTimeMinutes));
+      }
+
+      setInstructions(recipe.steps.join("\n"));
+      setIngredients(
+        recipe.ingredients.length > 0
+          ? recipe.ingredients.map((ingredient) => ({
+              key: nextKey(),
+              name: ingredient.name,
+              quantity: ingredient.quantity ?? "",
+            }))
+          : [emptyIngredient()],
+      );
+
+      setImportServings(recipe.servings);
+      setHasImported(true);
+    } catch (importFailure) {
+      const code =
+        importFailure instanceof RecipeImportError
+          ? importFailure.code
+          : "IMPORT_FAILED";
+
+      setImportError(
+        code === "NO_CAPTIONS"
+          ? t.importNoCaptions
+          : code === "INVALID_URL"
+            ? t.importInvalidUrl
+            : code === "RATE_LIMITED"
+              ? t.importRateLimited
+              : t.importError,
+      );
+    } finally {
+      setIsImporting(false);
+    }
   };
 
   const syncIngredients = async (recipeId: string) => {
@@ -435,6 +504,67 @@ function RecipeFormPage() {
             {isEdit ? t.editSubtitle : t.newSubtitle}
           </p>
         </div>
+
+        {!isEdit && (
+          <section className="mb-6 rounded-3xl border border-orange-200 bg-orange-50/70 p-6 shadow-sm dark:border-orange-900/40 dark:bg-orange-950/20 sm:p-8">
+            <h2 className="text-lg font-bold text-stone-950 dark:text-white">
+              {t.importTitle}
+            </h2>
+
+            <p className="mt-2 max-w-2xl text-sm text-stone-600 dark:text-stone-300">
+              {t.importHint}
+            </p>
+
+            <div className="mt-4 flex flex-col gap-3 sm:flex-row">
+              <input
+                id="recipe-import-url"
+                type="url"
+                value={importUrl}
+                onChange={(event) => setImportUrl(event.target.value)}
+                placeholder={t.importUrlPlaceholder}
+                aria-label={t.importUrlLabel}
+                disabled={isImporting}
+                className={`${inputClass} sm:flex-1`}
+              />
+
+              <button
+                type="button"
+                onClick={() => void handleImport()}
+                disabled={isImporting}
+                className="inline-flex items-center justify-center gap-2 rounded-2xl bg-stone-900 px-5 py-3.5 text-sm font-bold text-white transition hover:bg-stone-800 disabled:opacity-70 dark:bg-white dark:text-stone-900 dark:hover:bg-stone-200"
+              >
+                {isImporting ? (
+                  <LoaderCircle size={16} className="animate-spin" />
+                ) : (
+                  <Sparkles size={16} />
+                )}
+                {isImporting ? t.importing : t.importButton}
+              </button>
+            </div>
+
+            {importError && (
+              <p
+                role="alert"
+                className="mt-3 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 dark:border-red-900/50 dark:bg-red-950/30 dark:text-red-300"
+              >
+                {importError}
+              </p>
+            )}
+
+            {hasImported && (
+              <div className="mt-3 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-200">
+                <p className="font-semibold">
+                  {t.importFilled}
+                  {importServings
+                    ? ` · ${t.importServingsLabel}: ${importServings}`
+                    : ""}
+                </p>
+
+                <p className="mt-1 leading-6">{t.importDisclaimer}</p>
+              </div>
+            )}
+          </section>
+        )}
 
         <form className="space-y-6" onSubmit={handleSubmit}>
           <section className={sectionClass}>
