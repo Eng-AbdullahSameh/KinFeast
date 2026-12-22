@@ -13,7 +13,7 @@ const GEMINI_UPLOAD_URL = `${GEMINI_FILES_URL}/upload/v1beta/files`;
 
 export const MAX_VIDEO_BYTES = 200 * 1024 * 1024;
 export const IMPORT_DISPLAY_PREFIX = "kinfeast-import";
-const SWEEP_AGE_MS = 24 * 60 * 60 * 1000;
+const SWEEP_AGE_MS = 10 * 60 * 1000;
 const REQUEST_TIMEOUT_MS = 20_000;
 
 const apiKey = (): string => process.env.GEMINI_API_KEY?.trim() ?? "";
@@ -201,9 +201,10 @@ export const deleteGeminiFile = async (name: string): Promise<void> => {
 };
 
 /**
- * Deletes this feature's uploaded files that are more than a day old. Google
- * also removes Files API uploads on its own after 48 hours, so this is the
- * earlier of the two.
+ * Deletes this feature's uploaded files older than ten minutes. Ten minutes is
+ * how long a failed import's file is kept so the chef can retry on it without
+ * uploading again; anything older is a leftover. Google also removes Files API
+ * uploads on its own after 48 hours.
  */
 export const sweepGeminiImports = async (
   force = false,

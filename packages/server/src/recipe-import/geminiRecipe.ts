@@ -54,6 +54,21 @@ const modelName = (): string =>
  */
 const isOverloaded = (status: number): boolean => status === 503 || status === 0;
 
+/**
+ * A 429 or any 5xx is worth one more try before the chef hears about it: these
+ * are the errors Google throws when it is briefly unhappy, not when the request
+ * is wrong. The waits are short so a whole attempt still fits inside the
+ * function's limit; past the budget the job simply continues on the next poll.
+ */
+const TRANSIENT_RETRY_WAITS_MS = [500, 1500];
+const TRANSIENT_BUDGET_MS = 35_000;
+
+const isTransient = (status: number): boolean =>
+  status === 0 || status === 429 || (status >= 500 && status <= 599);
+
+const wait = (ms: number): Promise<void> =>
+  new Promise((resolve) => setTimeout(resolve, ms));
+
 const modelCandidates = (): string[] =>
   Array.from(
     new Set([modelName(), FALLBACK_MODEL, FALLBACK_MODEL_2].filter(Boolean)),
@@ -346,7 +361,20 @@ export const attemptRecipeExtraction = async (
   const system = systemPrompt(source);
   const schema = buildResponseSchema(categories.map((category) => category.id));
 
-  const result = await requestGemini(model, prompt, schema, system, video);
+  const startedAt = Date.now();
+  let result = await requestGemini(model, prompt, schema, system, video);
+  let retried = 0;
+
+  while (!result.ok && isTransient(result.status) && retried < TRANSIENT_RETRY_WAITS_MS.length) {
+    const pause = TRANSIENT_RETRY_WAITS_MS[retried];
+
+    // Never start a retry that could not finish inside the budget.
+    if (Date.now() - startedAt + pause + REQUEST_TIMEOUT_MS > TRANSIENT_BUDGET_MS) break;
+
+    await wait(pause);
+    retried += 1;
+    result = await requestGemini(model, prompt, schema, system, video);
+  }
 
   if (result.ok) {
     try {

@@ -91,6 +91,7 @@ export const recipeForm = {
   importServingsLabel: "عدد الأشخاص",
   importInvalidUrl: "الصق رابط الوصفة.",
   importRateLimited: "استوردت عدة وصفات هذه الساعة. جرّب بعد قليل.",
+  importFailedKeep: "تعذّر بناء وصفة من هذا الفيديو. حاول مرة أخرى، ولن تحتاج إلى رفع الفيديو من جديد.",
   importError: "تعذّر بناء وصفة من هذا. جرّب صفحة أو فيديو أو نصاً آخر.",
   importUrlLabel: "رابط فيديو يوتيوب",
   importUrlPlaceholder: "https://www.youtube.com/watch?v=...",

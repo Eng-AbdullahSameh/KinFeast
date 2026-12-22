@@ -64,6 +64,13 @@ interface Option {
 const MAX_VIDEO_BYTES = 200 * 1024 * 1024;
 const MAX_VIDEO_SECONDS = 600;
 const VIDEO_POLL_INTERVAL_MS = 2000;
+
+/** One uploaded video being read: the file on Google, and when the upload started. */
+interface VideoJob {
+  fileName: string;
+  displayName: string;
+  startedAt: number;
+}
 const VIDEO_POLL_LIMIT = 180;
 
 let rowCounter = 0;
@@ -384,6 +391,89 @@ function RecipeFormPage() {
       element.src = url;
     });
 
+  /** The last upload, so a retry runs on the same Google file. */
+  const videoJobRef = useRef<VideoJob | null>(null);
+
+  const pollVideoJob = async (job: VideoJob) => {
+    let attempt = 0;
+
+    for (let poll = 0; poll < VIDEO_POLL_LIMIT; poll += 1) {
+      const step = await runVideoImportStep(
+        job.fileName,
+        language,
+        attempt,
+        job.displayName,
+        job.startedAt,
+      );
+
+      if (step.status === "done" && step.recipe) {
+        applyImportedRecipe(step.recipe, "video");
+
+        return;
+      }
+
+      if (step.status === "failed") {
+        throw new RecipeImportError(step.code ?? "IMPORT_FAILED", "failed");
+      }
+
+      if (step.status === "retry") {
+        attempt = step.nextAttempt ?? attempt + 1;
+
+        continue;
+      }
+
+      await new Promise((resolve) =>
+        setTimeout(resolve, VIDEO_POLL_INTERVAL_MS),
+      );
+    }
+
+    throw new RecipeImportError("GEMINI_BUSY", "still working");
+  };
+
+  /**
+   * A busy or failed model is the server's problem, not the chef's: the upload
+   * stays on Google for ten minutes, so the retry button runs on the same file
+   * instead of asking for it again.
+   */
+  const reportVideoFailure = (importFailure: unknown) => {
+    const code =
+      importFailure instanceof RecipeImportError
+        ? importFailure.code
+        : "IMPORT_FAILED";
+    const retryable = code === "GEMINI_BUSY" || code === "GEMINI_FAILED";
+
+    setImportBusy(retryable);
+    retryImportRef.current = retryable
+      ? () => {
+          const job = videoJobRef.current;
+
+          if (!job) return;
+
+          setImportError("");
+          setImportBusy(false);
+          setImportingKind("video");
+
+          void pollVideoJob(job)
+            .catch(reportVideoFailure)
+            .finally(() => setImportingKind(null));
+        }
+      : null;
+
+    setImportError(
+      code === "GEMINI_BUSY"
+        ? t.importBusy
+        : code === "GEMINI_FAILED"
+          ? t.importFailedKeep
+          : code === "VIDEO_TOO_LARGE"
+            ? t.importVideoTooLarge
+            : code === "UPLOAD_FAILED" || code === "INVALID_UPLOAD"
+              ? t.importVideoFailed
+              : code === "RATE_LIMITED"
+                ? t.importRateLimited
+                : t.importError,
+    );
+  };
+
   const handleVideoFile = async (file: File | undefined) => {
     if (!file) return;
 
@@ -423,63 +513,17 @@ function RecipeFormPage() {
 
       setUploadProgress(null);
 
-      let attempt = 0;
+      const job: VideoJob = {
+        fileName: uploaded?.name ?? "",
+        displayName: session.displayName,
+        startedAt,
+      };
 
-      for (let poll = 0; poll < VIDEO_POLL_LIMIT; poll += 1) {
-        const step = await runVideoImportStep(
-          uploaded?.name ?? "",
-          language,
-          attempt,
-          session.displayName,
-          startedAt,
-        );
+      videoJobRef.current = job;
 
-        if (step.status === "done" && step.recipe) {
-          applyImportedRecipe(step.recipe, "video");
-
-          return;
-        }
-
-        if (step.status === "failed") {
-          throw new RecipeImportError(step.code ?? "IMPORT_FAILED", "failed");
-        }
-
-        if (step.status === "retry") {
-          attempt = step.nextAttempt ?? attempt + 1;
-
-          continue;
-        }
-
-        await new Promise((resolve) =>
-          setTimeout(resolve, VIDEO_POLL_INTERVAL_MS),
-        );
-      }
-
-      throw new RecipeImportError("GEMINI_BUSY", "still working");
+      await pollVideoJob(job);
     } catch (importFailure) {
-      const code =
-        importFailure instanceof RecipeImportError
-          ? importFailure.code
-          : "IMPORT_FAILED";
-
-      const overloaded = code === "GEMINI_BUSY";
-
-      setImportBusy(overloaded);
-      retryImportRef.current = overloaded
-        ? () => void handleVideoFile(file)
-        : null;
-
-      setImportError(
-        overloaded
-          ? t.importBusy
-          : code === "VIDEO_TOO_LARGE"
-            ? t.importVideoTooLarge
-            : code === "UPLOAD_FAILED" || code === "INVALID_UPLOAD"
-              ? t.importVideoFailed
-              : code === "RATE_LIMITED"
-                ? t.importRateLimited
-                : t.importError,
-      );
+      reportVideoFailure(importFailure);
     } finally {
       setImportingKind(null);
       setUploadProgress(null);

@@ -92,6 +92,8 @@ export const recipeForm = {
   importInvalidUrl: "Paste a link to the recipe.",
   importRateLimited:
     "You have imported several recipes this hour. Try again a little later.",
+  importFailedKeep:
+    "We couldn't build a recipe from this. Try again; you won't need to upload the video again.",
   importError:
     "We couldn't build a recipe from this. Try another page, video or text.",
   importUrlLabel: "YouTube video link",

@@ -316,8 +316,8 @@ export const runVideoImportStep = async (
   const chain = recipeModelChain();
 
   if (attempt >= chain.length) {
-    await deleteGeminiFile(file.name);
-
+    // Kept on purpose: the chef can try again on this same file for the next
+    // ten minutes without uploading it a second time.
     return { status: "failed", code: "GEMINI_BUSY" };
   }
 
@@ -341,15 +341,12 @@ export const runVideoImportStep = async (
     const next = attempt + 1;
 
     if (next >= chain.length) {
-      await deleteGeminiFile(file.name);
-
       return { status: "failed", code: "GEMINI_BUSY" };
     }
 
     return { status: "retry", nextAttempt: next, attemptsLeft: chain.length - next };
   }
 
-  await deleteGeminiFile(file.name);
-
+  // Same reason as above: kept so the retry button can run on this file.
   return { status: "failed", code: "GEMINI_FAILED" };
 };
