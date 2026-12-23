@@ -36,10 +36,16 @@ export class RecipeExtractionError extends Error {
     | "GEMINI_NOT_CONFIGURED"
     | "GEMINI_FAILED"
     | "GEMINI_BUSY"
-    | "GEMINI_QUOTA";
+    | "GEMINI_QUOTA"
+    | "GEMINI_UNAVAILABLE";
 
   constructor(
-    code: "GEMINI_NOT_CONFIGURED" | "GEMINI_FAILED" | "GEMINI_BUSY" | "GEMINI_QUOTA",
+    code:
+      | "GEMINI_NOT_CONFIGURED"
+      | "GEMINI_FAILED"
+      | "GEMINI_BUSY"
+      | "GEMINI_QUOTA"
+      | "GEMINI_UNAVAILABLE",
   ) {
     super(code);
     this.code = code;
@@ -392,6 +398,7 @@ export type RecipeAttempt =
   | { kind: "overload"; status: number }
   | { kind: "quota"; status: number }
   | { kind: "unreachable"; status: number }
+  | { kind: "unentitled"; status: number }
   | { kind: "failed"; status: number; message: string };
 
 /**
@@ -442,10 +449,21 @@ export const attemptRecipeExtraction = async (
   if (result.status === 429) return { kind: "quota", status: 429 };
 
   // A timeout says nothing about the model and everything about this key being
-  // unreachable right now, so the next key gets the turn instead. The same goes
-  // for a key Google rejects outright: one bad entry must not stop the pool.
-  if (result.status === 0 || result.status === 401 || result.status === 403) {
-    return { kind: "unreachable", status: result.status };
+  // unreachable right now, so the next key gets the turn instead.
+  if (result.status === 0) return { kind: "unreachable", status: 0 };
+
+  // A rejected key is a configuration problem, not a busy service and not a
+  // spent quota: this key's project is not entitled to the free tier at all.
+  if (result.status === 401 || result.status === 403) {
+    console.error(
+      "[recipe-import] Gemini key",
+      keyIndex,
+      "is not entitled to the free tier:",
+      result.status,
+      result.message.slice(0, 200),
+    );
+
+    return { kind: "unentitled", status: result.status };
   }
 
   return isOverloaded(result.status)
@@ -505,6 +523,8 @@ export const extractRecipeFromText = async (
 
   const startedAt = Date.now();
   const plan = recipeAttemptPlan();
+  const spentKeys = new Set<number>();
+  const unentitledKeys = new Set<number>();
   let everyAttemptWasOverload = true;
   let everyKeyOutOfQuota = true;
   let lastStatus = 0;
@@ -542,6 +562,7 @@ export const extractRecipeFromText = async (
 
     if (result.status === 429) {
       // This key is out for the day: skip the rest of its models and move on.
+      spentKeys.add(slot.keyIndex);
       everyAttemptWasOverload = false;
       index = nextKeyStart(plan, index) - 1;
 
@@ -550,10 +571,19 @@ export const extractRecipeFromText = async (
 
     everyKeyOutOfQuota = false;
 
-    if (result.status === 0 || result.status === 401 || result.status === 403) {
-      // Unreachable or rejected: give the next key its turn instead of
-      // spending more attempts inside this one. On the last key there is
-      // nowhere to move, so the next model gets the turn instead of giving up.
+    if (result.status === 401 || result.status === 403) {
+      // Not entitled: one answer is enough for this key, wherever it sits in
+      // the plan. It is never worth a second model.
+      unentitledKeys.add(slot.keyIndex);
+      index = nextKeyStart(plan, index) - 1;
+
+      continue;
+    }
+
+    if (result.status === 0) {
+      // Unreachable: give the next key its turn instead of spending more
+      // timeouts inside this one. On the last key there is nowhere to move,
+      // so the next model gets the turn instead of giving up.
       const nextKey = nextKeyStart(plan, index);
 
       if (nextKey < plan.length) {
@@ -578,6 +608,17 @@ export const extractRecipeFromText = async (
   );
 
   if (everyKeyOutOfQuota) throw new RecipeExtractionError("GEMINI_QUOTA");
+
+  // Some keys were rejected outright and the rest were spent: nothing about
+  // this request is wrong, the pool simply cannot serve it right now.
+  const keyCount = plan.length ? plan[plan.length - 1].keyIndex + 1 : 0;
+
+  if (
+    unentitledKeys.size > 0 &&
+    spentKeys.size + unentitledKeys.size >= keyCount
+  ) {
+    throw new RecipeExtractionError("GEMINI_UNAVAILABLE");
+  }
 
   throw new RecipeExtractionError(
     everyAttemptWasOverload ? "GEMINI_BUSY" : "GEMINI_FAILED",

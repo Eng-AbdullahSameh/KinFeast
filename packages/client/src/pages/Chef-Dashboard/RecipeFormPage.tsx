@@ -460,7 +460,9 @@ function RecipeFormPage() {
       : null;
 
     setImportError(
-      code === "GEMINI_QUOTA"
+      code === "GEMINI_UNAVAILABLE"
+        ? t.importUnavailable
+        : code === "GEMINI_QUOTA"
         ? t.importQuota
         : code === "GEMINI_BUSY"
           ? t.importBusy

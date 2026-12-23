@@ -96,6 +96,8 @@ export const recipeForm = {
     "We couldn't build a recipe from this. Try again; you won't need to upload the video again.",
   importQuota:
     "The free daily limit for recipe import is used up. It resets at midnight Pacific time, 10:00 in Cairo.",
+  importUnavailable:
+    "AI recipe import is not available right now. Try again a little later.",
   importError:
     "We couldn't build a recipe from this. Try another page, video or text.",
   importUrlLabel: "YouTube video link",

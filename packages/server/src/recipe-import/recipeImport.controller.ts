@@ -54,6 +54,10 @@ const ERRORS: Record<RecipeImportErrorCode, [number, string]> = {
     503,
     "The free daily limit for recipe import is used up. It resets at midnight Pacific time, 10:00 in Cairo.",
   ],
+  GEMINI_UNAVAILABLE: [
+    503,
+    "AI recipe import is not available right now. Try again a little later.",
+  ],
   GEMINI_BUSY: [
     503,
     "The AI service is busy right now. Try again in a little while.",

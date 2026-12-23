@@ -41,6 +41,7 @@ export type RecipeImportErrorCode =
   | "GEMINI_FAILED"
   | "GEMINI_BUSY"
   | "GEMINI_QUOTA"
+  | "GEMINI_UNAVAILABLE"
   | "NO_CATEGORIES";
 
 export class RecipeImportError extends Error {
@@ -337,6 +338,17 @@ export const runVideoImportStep = async (
     await deleteGeminiFile(file.name);
 
     return { status: "done", recipe: result.recipe };
+  }
+
+  if (result.kind === "unentitled") {
+    // One answer is enough for this key: move straight to the next one.
+    const next = nextKeyStart(plan, attempt);
+
+    if (next >= plan.length) {
+      return { status: "failed", code: "GEMINI_UNAVAILABLE" };
+    }
+
+    return { status: "retry", nextAttempt: next, attemptsLeft: plan.length - next };
   }
 
   if (result.kind === "quota" || result.kind === "unreachable") {
