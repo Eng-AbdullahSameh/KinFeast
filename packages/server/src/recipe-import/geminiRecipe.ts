@@ -525,6 +525,8 @@ export const extractRecipeFromText = async (
     );
 
     if (result.ok) {
+      console.log("[recipe-import] Gemini answered: key", slot.keyIndex, slot.model);
+
       return normalizeRecipe(readJsonAnswer(result.payload), categories);
     }
 
