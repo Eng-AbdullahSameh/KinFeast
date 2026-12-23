@@ -47,10 +47,9 @@ let loaded: Promise<FfmpegLike> | null = null;
 const loadFfmpeg = (): Promise<FfmpegLike> => {
   if (!loaded) {
     loaded = (async () => {
-      const [{ FFmpeg }, { toBlobURL }] = await Promise.all([
-        import(/* @vite-ignore */ `${CDN}/@ffmpeg/ffmpeg@${FFMPEG_VERSION}/dist/esm/index.js`),
-        import(/* @vite-ignore */ `${CDN}/@ffmpeg/util@${FFMPEG_VERSION}/dist/esm/index.js`),
-      ]);
+      const { FFmpeg } = await import(
+        /* @vite-ignore */ `${CDN}/@ffmpeg/ffmpeg@${FFMPEG_VERSION}/dist/esm/index.js`
+      );
       const core = `${CDN}/@ffmpeg/core@${CORE_VERSION}/dist/esm`;
       const ffmpeg = new FFmpeg() as FfmpegLike;
 
@@ -67,6 +66,19 @@ const loadFfmpeg = (): Promise<FfmpegLike> => {
   }
 
   return loaded;
+};
+
+/**
+ * Hands the core to the worker as a same-origin blob, which is how the library
+ * expects to receive it. Fetching it here also means the failure is ours to
+ * report rather than a cross-origin import error.
+ */
+const toBlobURL = async (url: string, mimeType: string): Promise<string> => {
+  const response = await fetch(url);
+
+  if (!response.ok) throw new AudioExtractionError("unavailable");
+
+  return URL.createObjectURL(new Blob([await response.arrayBuffer()], { type: mimeType }));
 };
 
 const extensionOf = (file: File): string => {
