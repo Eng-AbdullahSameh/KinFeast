@@ -77,16 +77,15 @@ export const recipeForm = {
   importVideoLabel: "Video file",
   importVideoButton: "Choose a video",
   importVideoLimits:
-    "MP4, MOV or WebM, up to 200MB and 60 minutes. Only the audio is sent, and Google deletes it as soon as the recipe is read.",
-  importVideoTooLarge: "That file is larger than 200MB.",
+    "MP4, MOV or WebM, up to 60 minutes. Only the audio is sent, and Google deletes it as soon as the recipe is read.",
+  importVideoTooLarge:
+    "That file is too large for the browser to open. Try a smaller file.",
   importVideoTooLong: "That video is longer than 60 minutes.",
   importPreparingAudio: "Preparing the audio...",
   importAudioFailed:
     "This device couldn't prepare the audio from that video. Try a shorter clip, or paste the recipe text instead.",
   importUploading: "Uploading",
   importReading: "Reading the audio...",
-  importReadingPart: "Reading part",
-  importMergingParts: "Joining the parts...",
   importVideoFailed: "We couldn't upload that video. Try again.",
   importFilledVideo: "Filled from the video.",
   importFilledPage: "Filled from the recipe page.",

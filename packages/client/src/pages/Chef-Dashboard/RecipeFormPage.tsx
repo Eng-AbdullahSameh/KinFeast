@@ -41,6 +41,7 @@ import { useLanguage } from "../../hooks/useLanguage";
 import {
   AudioExtractionError,
   extractSpeechAudio,
+  preloadSpeechAudio,
   SPEECH_MIME,
 } from "../../features/recipe-import/extractAudio";
 import { mergeChunkRecipes } from "../../features/recipe-import/mergeChunks";
@@ -67,8 +68,12 @@ interface Option {
   name: string;
 }
 
-/** The import limits shown to the chef, and the ones the upload enforces. */
-const MAX_VIDEO_BYTES = 200 * 1024 * 1024;
+/**
+ * Only the audio leaves the device, so the file's own size is not a rule the
+ * chef has to think about. This is a safety net for a file the browser could not
+ * open anyway, high enough that no real recording hits it.
+ */
+const MAX_VIDEO_BYTES = 1024 * 1024 * 1024;
 const MAX_VIDEO_SECONDS = 60 * 60;
 const VIDEO_POLL_INTERVAL_MS = 2000;
 
@@ -146,12 +151,6 @@ function RecipeFormPage() {
   >(null);
   const [uploadProgress, setUploadProgress] = useState<number | null>(null);
   const [preparingAudio, setPreparingAudio] = useState(false);
-  /** Which piece of a long recording is being read, once it is split. */
-  const [chunkProgress, setChunkProgress] = useState<{
-    index: number;
-    total: number;
-  } | null>(null);
-  const [mergingParts, setMergingParts] = useState(false);
   const [importError, setImportError] = useState("");
   const [importBusy, setImportBusy] = useState(false);
   const retryImportRef = useRef<(() => void) | null>(null);
@@ -159,6 +158,12 @@ function RecipeFormPage() {
   const [importedSource, setImportedSource] = useState<
     "page" | "text" | "video" | null
   >(null);
+
+  // The extractor is a one-time download, so it starts with the page: the chef
+  // fills the form while it arrives, and the first video does not wait for it.
+  useEffect(() => {
+    preloadSpeechAudio();
+  }, []);
 
   useEffect(() => {
     window.scrollTo({ top: 0 });
@@ -444,8 +449,6 @@ function RecipeFormPage() {
 
     if (!job) return;
 
-    setChunkProgress({ index: job.nextIndex, total: job.pieces.length });
-
     while (job.nextIndex < job.pieces.length) {
       const index = job.nextIndex;
       const audio = await blobToBase64(job.pieces[index]);
@@ -459,10 +462,8 @@ function RecipeFormPage() {
 
       job.recipes.push(recipe);
       job.nextIndex = index + 1;
-      setChunkProgress({ index: job.nextIndex, total: job.pieces.length });
     }
 
-    setMergingParts(true);
     applyImportedRecipe(mergeChunkRecipes(job.recipes), "video");
   };
 
@@ -527,11 +528,7 @@ function RecipeFormPage() {
           if (chunkJobRef.current) {
             void runChunkedImport()
               .catch(reportVideoFailure)
-              .finally(() => {
-                setImportingKind(null);
-                setChunkProgress(null);
-                setMergingParts(false);
-              });
+              .finally(() => setImportingKind(null));
 
             return;
           }
@@ -576,28 +573,28 @@ function RecipeFormPage() {
       return;
     }
 
-    const seconds = await readVideoSeconds(file);
-
-    if (seconds !== null && seconds > MAX_VIDEO_SECONDS) {
-      setImportError(t.importVideoTooLong);
-
-      return;
-    }
-
+    // The button answers the pick at once: reading the file's own metadata and
+    // then its audio both take a moment, and an unchanged button reads as dead.
     setImportingKind("video");
-    setUploadProgress(null);
     setPreparingAudio(true);
+    setUploadProgress(null);
     setImportError("");
     setImportBusy(false);
     retryImportRef.current = null;
     setImportedSource(null);
     setImportServings(null);
-    setChunkProgress(null);
-    setMergingParts(false);
     chunkJobRef.current = null;
     videoJobRef.current = null;
 
     try {
+      const seconds = await readVideoSeconds(file);
+
+      if (seconds !== null && seconds > MAX_VIDEO_SECONDS) {
+        setImportError(t.importVideoTooLong);
+
+        return;
+      }
+
       // The video itself never leaves the device: only its audio leaves it.
       const pieces = await extractSpeechAudio(file, seconds);
 
@@ -648,8 +645,6 @@ function RecipeFormPage() {
       setImportingKind(null);
       setUploadProgress(null);
       setPreparingAudio(false);
-      setChunkProgress(null);
-      setMergingParts(false);
     }
   };
 
@@ -963,13 +958,9 @@ function RecipeFormPage() {
                     {importingKind === "video"
                       ? preparingAudio
                         ? t.importPreparingAudio
-                        : mergingParts
-                          ? t.importMergingParts
-                          : chunkProgress
-                            ? `${t.importReadingPart} ${Math.min(chunkProgress.index + 1, chunkProgress.total)}/${chunkProgress.total}`
-                            : uploadProgress === null
-                              ? t.importReading
-                              : `${t.importUploading} ${uploadProgress}%`
+                        : uploadProgress === null
+                          ? t.importReading
+                          : `${t.importUploading} ${uploadProgress}%`
                       : t.importVideoButton}
                   </button>
                 </div>
