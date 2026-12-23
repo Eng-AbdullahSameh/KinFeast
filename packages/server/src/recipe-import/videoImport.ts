@@ -6,6 +6,10 @@
  * the file never passes through this function. The import then runs as a job:
  * every call does one bounded piece of work, because a serverless function is
  * capped around a minute.
+ *
+ * Every call here uses the same key pool the model calls use. A file operation
+ * that only ever asked the first key died as "unreadable video" the moment that
+ * key was spent or rejected, before any model was reached.
  */
 
 const GEMINI_FILES_URL = "https://generativelanguage.googleapis.com";
@@ -16,9 +20,19 @@ export const IMPORT_DISPLAY_PREFIX = "kinfeast-import";
 const SWEEP_AGE_MS = 10 * 60 * 1000;
 const REQUEST_TIMEOUT_MS = 20_000;
 
-const apiKey = (): string => process.env.GEMINI_API_KEY?.trim() ?? "";
+/**
+ * One key per Google account, each with its own daily quota. They are read from
+ * the environment and never logged, echoed or written anywhere: only the index
+ * is ever mentioned.
+ */
+const KEY_ENV_NAMES = ["GEMINI_API_KEY", "GEMINI_API_KEY_ALT"] as const;
 
-export const isVideoImportConfigured = (): boolean => apiKey().length > 0;
+const apiKeys = (): string[] =>
+  KEY_ENV_NAMES.map((name) => process.env[name]?.trim() ?? "").filter(
+    (key) => key.length > 0,
+  );
+
+export const isVideoImportConfigured = (): boolean => apiKeys().length > 0;
 
 export type VideoImportErrorCode =
   | "VIDEO_NOT_CONFIGURED"
@@ -53,6 +67,119 @@ const ALLOWED_MIME: Record<string, string> = {
 export const isAllowedVideoType = (mimeType: string): boolean =>
   Boolean(ALLOWED_MIME[mimeType]);
 
+/** Which file operation is running. It only ever appears in a log line. */
+type FileOperation =
+  | "upload-session"
+  | "list-files"
+  | "read-file"
+  | "delete-file";
+
+/** One attempt's outcome: a value, or why it did not get one. */
+interface FileAttemptFailure {
+  ok: false;
+  status: number;
+  message: string;
+}
+
+type FileAttempt<T> = { ok: true; value: T } | FileAttemptFailure;
+
+interface FileFailure {
+  keyIndex: number;
+  status: number;
+  message: string;
+}
+
+/**
+ * A 429, a rejected key or no answer at all says nothing about the request, so
+ * the next key gets the whole operation. Anything else is about the request
+ * itself, where another key would fail the same way.
+ */
+const isKeyFailure = (status: number): boolean =>
+  status === 0 || status === 401 || status === 403 || status === 429;
+
+/**
+ * A file failure is logged the way a model failure is: which key index, which
+ * operation, Google's status and its message. The key itself is never printed.
+ */
+const logFileFailure = (operation: FileOperation, failure: FileFailure): void => {
+  console.error(
+    "[recipe-import] Gemini file",
+    operation,
+    "failed: key",
+    failure.keyIndex,
+    failure.status,
+    failure.message.slice(0, 200),
+  );
+};
+
+const readJson = async <T>(response: Response): Promise<T | null> => {
+  try {
+    return (await response.json()) as T;
+  } catch {
+    return null;
+  }
+};
+
+/** One request to the Files API, with one key. */
+const sendFileRequest = async (
+  key: string,
+  url: string,
+  init: RequestInit = {},
+): Promise<FileAttempt<Response>> => {
+  try {
+    const response = await fetch(url, {
+      ...init,
+      headers: { ...(init.headers ?? {}), "x-goog-api-key": key },
+      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+    });
+
+    if (response.ok) return { ok: true, value: response };
+
+    const payload = await readJson<{ error?: { message?: string } }>(response);
+
+    return {
+      ok: false,
+      status: response.status,
+      message: payload?.error?.message ?? `HTTP ${response.status}`,
+    };
+  } catch {
+    return { ok: false, status: 0, message: "network" };
+  }
+};
+
+/**
+ * Runs one Files API operation with the key pool: the first key, then the next
+ * one when the failure was the key's own. Each key is tried at most once, so an
+ * operation can never loop, and the last failure is reported to the caller.
+ */
+const withKeyPool = async <T>(
+  operation: FileOperation,
+  attempt: (key: string, keyIndex: number) => Promise<FileAttempt<T>>,
+  startKeyIndex = 0,
+): Promise<
+  { ok: true; value: T; keyIndex: number } | { ok: false; failure: FileFailure }
+> => {
+  const keys = apiKeys();
+  let failure: FileFailure = {
+    keyIndex: startKeyIndex,
+    status: 0,
+    message: "no key configured",
+  };
+
+  for (let keyIndex = startKeyIndex; keyIndex < keys.length; keyIndex += 1) {
+    const result = await attempt(keys[keyIndex], keyIndex);
+
+    if (result.ok) return { ok: true, value: result.value, keyIndex };
+
+    failure = { keyIndex, status: result.status, message: result.message };
+    logFileFailure(operation, failure);
+
+    if (!isKeyFailure(result.status)) break;
+  }
+
+  return { ok: false, failure };
+};
+
 /**
  * Opens a resumable upload session. The URL it returns is a capability: the
  * browser puts the bytes there and needs no key of its own.
@@ -78,31 +205,37 @@ export const createUploadSession = async (
 
   const displayName = `${IMPORT_DISPLAY_PREFIX}-${Date.now()}`;
 
-  let response: Response;
-
-  try {
-    response = await fetch(`${GEMINI_UPLOAD_URL}?uploadType=resumable`, {
-      method: "POST",
-      headers: {
-        "x-goog-api-key": apiKey(),
-        "x-goog-upload-protocol": "resumable",
-        "x-goog-upload-command": "start",
-        "x-goog-upload-header-content-length": String(size),
-        "x-goog-upload-header-content-type": type,
-        "content-type": "application/json",
+  const session = await withKeyPool<string>("upload-session", async (key) => {
+    const sent = await sendFileRequest(
+      key,
+      `${GEMINI_UPLOAD_URL}?uploadType=resumable`,
+      {
+        method: "POST",
+        headers: {
+          "x-goog-upload-protocol": "resumable",
+          "x-goog-upload-command": "start",
+          "x-goog-upload-header-content-length": String(size),
+          "x-goog-upload-header-content-type": type,
+          "content-type": "application/json",
+        },
+        body: JSON.stringify({ file: { display_name: displayName } }),
       },
-      body: JSON.stringify({ file: { display_name: displayName } }),
-      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
-    });
-  } catch {
-    throw new VideoImportError("GEMINI_FAILED");
-  }
+    );
 
-  const uploadUrl = response.headers.get("x-goog-upload-url");
+    if (!sent.ok) return sent;
 
-  if (!response.ok || !uploadUrl) throw new VideoImportError("GEMINI_FAILED");
+    const uploadUrl = sent.value.headers.get("x-goog-upload-url");
 
-  return { uploadUrl, displayName };
+    // Without its URL the session is useless: the browser has nowhere to put
+    // the bytes, and no other key can supply one for this upload.
+    return uploadUrl
+      ? { ok: true, value: uploadUrl }
+      : { ok: false, status: sent.value.status, message: "no upload url" };
+  });
+
+  if (!session.ok) throw new VideoImportError("GEMINI_FAILED");
+
+  return { uploadUrl: session.value, displayName };
 };
 
 /**
@@ -124,32 +257,33 @@ export const findGeminiFileByDisplayName = async (
     throw new VideoImportError("INVALID_UPLOAD");
   }
 
-  let response: Response;
-
-  try {
+  const listed = await withKeyPool<GeminiFile | null>("list-files", async (key) => {
     const url = new URL(`${GEMINI_FILES_URL}/v1beta/files`);
 
     url.searchParams.set("pageSize", "50");
 
-    response = await fetch(url, {
-      headers: { "x-goog-api-key": apiKey() },
-      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
-    });
-  } catch {
-    throw new VideoImportError("GEMINI_FAILED");
-  }
+    const sent = await sendFileRequest(key, url.toString());
 
-  if (!response.ok) throw new VideoImportError("GEMINI_FAILED");
+    if (!sent.ok) return sent;
 
-  const payload = (await response.json()) as {
-    files?: (GeminiFile & { displayName?: string })[];
-  };
+    const payload = await readJson<{
+      files?: (GeminiFile & { displayName?: string })[];
+    }>(sent.value);
 
-  const match = (payload.files ?? []).find(
-    (file) => file.displayName === displayName && file.name,
-  );
+    if (!payload) {
+      return { ok: false, status: sent.value.status, message: "unreadable answer" };
+    }
 
-  return match ?? null;
+    const match = (payload.files ?? []).find(
+      (file) => file.displayName === displayName && file.name,
+    );
+
+    return { ok: true, value: match ?? null };
+  });
+
+  if (!listed.ok) throw new VideoImportError("GEMINI_FAILED");
+
+  return listed.value;
 };
 
 const filePath = (name: string): string =>
@@ -164,38 +298,50 @@ export const readGeminiFile = async (name: string): Promise<GeminiFile> => {
     throw new VideoImportError("INVALID_UPLOAD");
   }
 
-  let response: Response;
+  const read = await withKeyPool<GeminiFile>("read-file", async (key) => {
+    const sent = await sendFileRequest(key, filePath(name));
 
-  try {
-    response = await fetch(filePath(name), {
-      headers: { "x-goog-api-key": apiKey() },
-      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
-    });
-  } catch {
-    throw new VideoImportError("GEMINI_FAILED");
-  }
+    if (!sent.ok) return sent;
 
-  if (!response.ok) throw new VideoImportError("GEMINI_FAILED");
+    const payload = await readJson<GeminiFile>(sent.value);
 
-  const payload = (await response.json()) as GeminiFile;
+    if (!payload?.name) {
+      return { ok: false, status: sent.value.status, message: "unreadable answer" };
+    }
 
-  if (!payload?.name) throw new VideoImportError("GEMINI_FAILED");
+    return { ok: true, value: payload };
+  });
 
-  return payload;
+  if (!read.ok) throw new VideoImportError("GEMINI_FAILED");
+
+  return read.value;
 };
 
-export const deleteGeminiFile = async (name: string): Promise<void> => {
-  try {
-    await fetch(filePath(name), {
-      method: "DELETE",
-      headers: { "x-goog-api-key": apiKey() },
-      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
-    });
-  } catch (error) {
+/**
+ * Deletes one uploaded file. A failure here never stops the import, so it is
+ * logged and swallowed; `startKeyIndex` is the key the listing just proved
+ * works, so a spent first key is not asked again for every file of a sweep.
+ */
+export const deleteGeminiFile = async (
+  name: string,
+  startKeyIndex = 0,
+): Promise<void> => {
+  const deleted = await withKeyPool<null>(
+    "delete-file",
+    async (key) => {
+      const sent = await sendFileRequest(key, filePath(name), { method: "DELETE" });
+
+      return sent.ok ? { ok: true, value: null } : sent;
+    },
+    startKeyIndex,
+  );
+
+  if (!deleted.ok) {
     console.error(
-      "[recipe-import] Gemini file delete failed:",
+      "[recipe-import] Gemini file delete gave up:",
       name,
-      error instanceof Error ? error.message : error,
+      deleted.failure.status,
+      deleted.failure.message.slice(0, 200),
     );
   }
 };
@@ -217,6 +363,7 @@ export const sweepGeminiImports = async (
   let scanned = 0;
   let deleted = 0;
   let pageToken: string | undefined;
+  let listingKeyIndex = 0;
 
   try {
     do {
@@ -226,19 +373,36 @@ export const sweepGeminiImports = async (
 
       if (pageToken) url.searchParams.set("pageToken", pageToken);
 
-      const response = await fetch(url, {
-        headers: { "x-goog-api-key": apiKey() },
-        signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
-      });
-
-      if (!response.ok) break;
-
-      const payload = (await response.json()) as {
+      const listed = await withKeyPool<{
         files?: { name?: string; displayName?: string; createTime?: string }[];
         nextPageToken?: string;
-      };
+      }>("list-files", async (key) => {
+        const sent = await sendFileRequest(key, url.toString());
 
-      const files = payload.files ?? [];
+        if (!sent.ok) return sent;
+
+        const payload = await readJson<{
+          files?: { name?: string; displayName?: string; createTime?: string }[];
+          nextPageToken?: string;
+        }>(sent.value);
+
+        if (!payload) {
+          return {
+            ok: false,
+            status: sent.value.status,
+            message: "unreadable answer",
+          };
+        }
+
+        return { ok: true, value: payload };
+      });
+
+      if (!listed.ok) break;
+
+      // The key that served this page is the one the deletes below start with.
+      listingKeyIndex = listed.keyIndex;
+
+      const files = listed.value.files ?? [];
 
       scanned += files.length;
 
@@ -249,12 +413,12 @@ export const sweepGeminiImports = async (
         const createdAt = file.createTime ? Date.parse(file.createTime) : NaN;
 
         if (force || (Number.isFinite(createdAt) && Date.now() - createdAt > SWEEP_AGE_MS)) {
-          await deleteGeminiFile(file.name);
+          await deleteGeminiFile(file.name, listingKeyIndex);
           deleted += 1;
         }
       }
 
-      pageToken = payload.nextPageToken;
+      pageToken = listed.value.nextPageToken;
     } while (pageToken);
   } catch (error) {
     console.error(
