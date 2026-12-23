@@ -51,7 +51,12 @@ export class RecipeExtractionError extends Error {
  * quota. They are read from the environment and never logged, echoed or
  * written anywhere: only the index is ever mentioned.
  */
-const KEY_ENV_NAMES = ["GEMINI_API_KEY", "GEMINI_API_KEY_2", "GEMINI_API_KEY_3"] as const;
+const KEY_ENV_NAMES = [
+  "GEMINI_API_KEY",
+  "GEMINI_API_KEY_2",
+  "GEMINI_API_KEY_3",
+  "GEMINI_API_KEY_4",
+] as const;
 
 const apiKeys = (): string[] =>
   KEY_ENV_NAMES.map((name) => process.env[name]?.trim() ?? "").filter(
