@@ -110,6 +110,7 @@ function RecipeFormPage() {
   const [cuisineId, setCuisineId] = useState("");
   const [difficulty, setDifficulty] = useState<RecipeDifficulty>("Easy");
   const [cookingTime, setCookingTime] = useState("");
+  const [servings, setServings] = useState("");
   const [instructions, setInstructions] = useState("");
   const [coverImage, setCoverImage] = useState("");
 
@@ -196,6 +197,7 @@ function RecipeFormPage() {
       setCuisineId(recipe.cuisine_id ? String(recipe.cuisine_id) : "");
       setDifficulty(recipe.difficulty);
       setCookingTime(recipe.cooking_time ? String(recipe.cooking_time) : "");
+      setServings(recipe.servings ? String(recipe.servings) : "");
       setInstructions(recipe.instructions);
       setCoverImage(recipe.recipe_image ?? "");
 
@@ -308,6 +310,8 @@ function RecipeFormPage() {
           }))
         : [emptyIngredient()],
     );
+
+    if (recipe.servings) setServings(String(recipe.servings));
 
     setImportServings(recipe.servings);
     setImportedSource(source);
@@ -600,6 +604,7 @@ function RecipeFormPage() {
     event.preventDefault();
 
     const minutes = Number(cookingTime);
+    const servingsNumber = servings.trim() === "" ? null : Number(servings);
 
     if (
       !title.trim() ||
@@ -609,6 +614,17 @@ function RecipeFormPage() {
       minutes <= 0
     ) {
       setError(t.errorRequired);
+
+      return;
+    }
+
+    if (
+      servingsNumber !== null &&
+      (!Number.isInteger(servingsNumber) ||
+        servingsNumber <= 0 ||
+        servingsNumber > 100)
+    ) {
+      setError(t.errorServings);
 
       return;
     }
@@ -629,6 +645,7 @@ function RecipeFormPage() {
         category_id: Number(categoryId),
         cuisine_id: cuisineId ? Number(cuisineId) : null,
         cooking_time: minutes,
+        servings: servingsNumber,
         difficulty,
         instructions: instructions.trim(),
         recipe_image: coverImage.trim() || null,
@@ -901,7 +918,7 @@ function RecipeFormPage() {
             )}
 
             {importedSource && (
-              <div className="mt-4 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-200">
+              <div className="mt-4 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-900 dark:border-emerald-900/50 dark:bg-emerald-950/30 dark:text-emerald-100">
                 <p className="font-semibold">
                   {importedSource === "page"
                     ? t.importFilledPage
@@ -1039,6 +1056,27 @@ function RecipeFormPage() {
                   onChange={(event) => setCookingTime(event.target.value)}
                   className={inputClass}
                 />
+              </div>
+
+              <div>
+                <label htmlFor="recipe-servings" className={labelClass}>
+                  {t.servingsLabel}
+                </label>
+
+                <input
+                  id="recipe-servings"
+                  type="number"
+                  min={1}
+                  max={100}
+                  inputMode="numeric"
+                  value={servings}
+                  onChange={(event) => setServings(event.target.value)}
+                  className={inputClass}
+                />
+
+                <p className="mt-2 text-xs text-stone-500 dark:text-stone-400">
+                  {t.servingsHint}
+                </p>
               </div>
             </div>
           </section>

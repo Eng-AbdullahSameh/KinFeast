@@ -13,6 +13,7 @@ export interface Recipe {
   description: string | null;
   instructions: string;
   cooking_time: number | null;
+  servings?: number | null;
   difficulty: "Easy" | "Medium" | "Hard";
   recipe_image: string | null;
   created_at: string;

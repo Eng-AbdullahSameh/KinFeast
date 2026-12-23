@@ -260,6 +260,7 @@ function RecipeDetailsPage() {
               labels={{
                 minutes: t.labels.minutes,
                 difficulty: t.labels.difficulty,
+                servings: t.labels.servings,
                 likes: t.labels.likes,
                 views: t.labels.views,
               }}

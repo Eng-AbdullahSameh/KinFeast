@@ -83,6 +83,21 @@ export const createRecipeController = async (
     }
 
     if (
+      input.servings !== undefined &&
+      input.servings !== null &&
+      (!Number.isInteger(input.servings) ||
+        input.servings <= 0 ||
+        input.servings > 100)
+    ) {
+      res.status(400).json({
+        success: false,
+        message: "Servings must be a whole number between 1 and 100.",
+      });
+
+      return;
+    }
+
+    if (
       input.difficulty !== undefined &&
       !["Easy", "Medium", "Hard"].includes(input.difficulty)
     ) {
@@ -198,6 +213,21 @@ export const updateRecipeController = async (
       res.status(400).json({
         success: false,
         message: "Difficulty must be Easy, Medium, or Hard.",
+      });
+
+      return;
+    }
+
+    if (
+      input.servings !== undefined &&
+      input.servings !== null &&
+      (!Number.isInteger(input.servings) ||
+        input.servings <= 0 ||
+        input.servings > 100)
+    ) {
+      res.status(400).json({
+        success: false,
+        message: "Servings must be a whole number between 1 and 100.",
       });
 
       return;

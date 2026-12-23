@@ -13,6 +13,7 @@ export const recipeDetails = {
     likes: "likes",
     saves: "saves",
     difficulty: "Difficulty",
+    servings: "Servings",
     cuisine: "Cuisine",
     category: "Category",
   },

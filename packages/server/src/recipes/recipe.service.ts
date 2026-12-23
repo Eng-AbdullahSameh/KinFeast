@@ -56,10 +56,11 @@ export const createRecipe = async (
           description,
           instructions,
           cooking_time,
+          servings,
           difficulty,
           recipe_image
         )
-        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
         RETURNING
           id,
           author_id,
@@ -70,6 +71,7 @@ export const createRecipe = async (
           description,
           instructions,
           cooking_time,
+          servings,
           difficulty,
           recipe_image,
           created_at,
@@ -84,6 +86,7 @@ export const createRecipe = async (
         input.description?.trim() ?? null,
         input.instructions.trim(),
         input.cooking_time,
+        input.servings ?? null,
         input.difficulty ?? "Easy",
         input.recipe_image?.trim() || null,
       ],
@@ -145,27 +148,32 @@ export const updateRecipe = async (
             ELSE $5
           END,
 
-          difficulty = CASE
-            WHEN $6::text IS NULL THEN difficulty
-            ELSE $6
+          servings = CASE
+            WHEN $6::boolean = false THEN servings
+            ELSE $7
           END,
 
-          cuisine_id = CASE
-            WHEN $7::boolean = false THEN cuisine_id
+          difficulty = CASE
+            WHEN $8::text IS NULL THEN difficulty
             ELSE $8
           END,
 
-          category_id = CASE
-            WHEN $9::boolean = false THEN category_id
+          cuisine_id = CASE
+            WHEN $9::boolean = false THEN cuisine_id
             ELSE $10
           END,
 
-          recipe_image = CASE
-            WHEN $11::boolean = false THEN recipe_image
+          category_id = CASE
+            WHEN $11::boolean = false THEN category_id
             ELSE $12
+          END,
+
+          recipe_image = CASE
+            WHEN $13::boolean = false THEN recipe_image
+            ELSE $14
           END
 
-        WHERE id = $13
+        WHERE id = $15
 
         RETURNING
           id,
@@ -176,6 +184,7 @@ export const updateRecipe = async (
           description,
           instructions,
           cooking_time,
+          servings,
           difficulty,
           recipe_image,
           created_at,
@@ -190,6 +199,9 @@ export const updateRecipe = async (
         input.instructions ?? null,
 
         input.cooking_time ?? null,
+
+        input.servings !== undefined,
+        input.servings ?? null,
 
         input.difficulty ?? null,
 
@@ -332,6 +344,7 @@ export const getPublishedRecipes = async ({
         r.description,
         r.instructions,
         r.cooking_time,
+        r.servings,
         r.difficulty,
         r.recipe_image,
         r.created_at,
@@ -498,6 +511,7 @@ export const getPublishedRecipeBySlug = async ( slug: string ) => {
         r.description,
         r.instructions,
         r.cooking_time,
+        r.servings,
         r.difficulty,
         r.recipe_image,
         r.created_at,
@@ -869,6 +883,7 @@ export const getOwnRecipeById = async (
         description,
         instructions,
         cooking_time,
+        servings,
         difficulty,
         recipe_image,
         created_at,

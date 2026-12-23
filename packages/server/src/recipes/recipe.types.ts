@@ -9,6 +9,7 @@ export interface CreateRecipeInput {
   description?: string;
   instructions: string;
   cooking_time: number;
+  servings?: number | null;
   difficulty?: RecipeDifficulty;
   recipe_image?: string | null;
   keywords?: RecipeKeywordInput[];
@@ -20,6 +21,7 @@ export interface UpdateRecipeInput {
   description?: string | null;
   instructions?: string;
   cooking_time?: number;
+  servings?: number | null;
   difficulty?: RecipeDifficulty;
   cuisine_id?: number | null;
   recipe_image?: string | null;

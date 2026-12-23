@@ -1,4 +1,4 @@
-import { Clock3, Eye, Heart } from "lucide-react";
+import { Clock3, Eye, Heart, Users } from "lucide-react";
 import { DIFFICULTY_COLORS, DIFFICULTY_LEVEL } from "../constants";
 import { Stat } from "../../../components/ui/Stat";
 import type { Recipe } from "../../../api/recipes.api";
@@ -10,6 +10,7 @@ interface RecipeFactsGridProps {
   labels: {
     minutes: string;
     difficulty: string;
+    servings: string;
     likes: string;
     views: string;
   };
@@ -22,9 +23,14 @@ export function RecipeFactsGrid({
   labels,
 }: RecipeFactsGridProps) {
   const level = DIFFICULTY_LEVEL[recipe.difficulty];
+  const servings = recipe.servings ?? null;
 
   return (
-    <div className="mt-8 grid grid-cols-2 overflow-hidden rounded-2xl border border-stone-200 bg-white print:mt-5 print:grid-cols-2 dark:border-stone-800 dark:bg-stone-900 sm:grid-cols-4">
+    <div
+      className={`mt-8 grid grid-cols-2 overflow-hidden rounded-2xl border border-stone-200 bg-white print:mt-5 print:grid-cols-2 dark:border-stone-800 dark:bg-stone-900 ${
+        servings ? "sm:grid-cols-5" : "sm:grid-cols-4"
+      }`}
+    >
       <div className="border-b border-e border-stone-200 dark:border-stone-800 sm:border-b-0">
         <Stat
           icon={<Clock3 size={18} className="text-orange-500" />}
@@ -32,6 +38,16 @@ export function RecipeFactsGrid({
           label={labels.minutes}
         />
       </div>
+
+      {servings ? (
+        <div className="border-b border-e border-stone-200 dark:border-stone-800 sm:border-b-0">
+          <Stat
+            icon={<Users size={18} className="text-emerald-600 dark:text-emerald-400" />}
+            value={servings}
+            label={labels.servings}
+          />
+        </div>
+      ) : null}
 
       <div className="border-b border-stone-200 p-4 dark:border-stone-800 sm:border-b-0 sm:border-e">
         <div className="flex items-center gap-1.5">

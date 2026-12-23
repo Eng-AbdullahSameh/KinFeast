@@ -40,6 +40,7 @@ export interface ChefRecipeDetails {
   description: string | null;
   instructions: string;
   cooking_time: number | null;
+  servings: number | null;
   difficulty: RecipeDifficulty;
   recipe_image: string | null;
   created_at: string;
@@ -54,6 +55,7 @@ export interface RecipeFormInput {
   category_id: number;
   cuisine_id?: number | null;
   cooking_time: number;
+  servings?: number | null;
   difficulty: RecipeDifficulty;
   instructions: string;
   recipe_image?: string | null;
