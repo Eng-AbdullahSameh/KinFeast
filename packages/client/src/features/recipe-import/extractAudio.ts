@@ -118,7 +118,12 @@ export const extractSpeechAudio = async (file: File): Promise<Blob> => {
       throw new AudioExtractionError("failed");
     }
 
-    return new Blob([data], { type: SPEECH_MIME });
+    // A fresh buffer keeps the Blob independent of the extractor's memory.
+    const copy = new Uint8Array(data.byteLength);
+
+    copy.set(data);
+
+    return new Blob([copy.buffer as ArrayBuffer], { type: SPEECH_MIME });
   } catch (error) {
     if (error instanceof AudioExtractionError) throw error;
 
