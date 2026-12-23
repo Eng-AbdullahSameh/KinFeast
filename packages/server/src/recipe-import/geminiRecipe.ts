@@ -443,8 +443,11 @@ export const attemptRecipeExtraction = async (
   if (result.status === 429) return { kind: "quota", status: 429 };
 
   // A timeout says nothing about the model and everything about this key being
-  // unreachable right now, so the next key gets the turn instead.
-  if (result.status === 0) return { kind: "unreachable", status: 0 };
+  // unreachable right now, so the next key gets the turn instead. The same goes
+  // for a key Google rejects outright: one bad entry must not stop the pool.
+  if (result.status === 0 || result.status === 401 || result.status === 403) {
+    return { kind: "unreachable", status: result.status };
+  }
 
   return isOverloaded(result.status)
     ? { kind: "overload", status: result.status }
