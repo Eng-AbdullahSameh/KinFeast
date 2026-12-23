@@ -549,9 +549,9 @@ export const extractRecipeFromText = async (
 
     everyKeyOutOfQuota = false;
 
-    if (result.status === 0) {
-      // Unreachable: give the next key its turn instead of spending more
-      // timeouts inside this one.
+    if (result.status === 0 || result.status === 401 || result.status === 403) {
+      // Unreachable or rejected: give the next key its turn instead of
+      // spending more attempts inside this one.
       index = nextKeyStart(plan, index) - 1;
 
       continue;
