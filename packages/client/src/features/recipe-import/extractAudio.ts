@@ -14,8 +14,15 @@
  */
 
 const CDN = "https://cdn.jsdelivr.net/npm";
-const FFMPEG_VERSION = "0.12.10";
 const CORE_VERSION = "0.12.6";
+
+/**
+ * The extractor's own files ship with the site (public/ffmpeg), because the
+ * library starts a Worker and a browser will not start one from another origin.
+ * Only the core stays on the CDN, and it is fetched into a blob, which is the
+ * same origin as this page.
+ */
+const EXTRACTOR_ENTRY = "/ffmpeg/index.js";
 
 /** What the extracted file is: mono, 16kHz, 48kbps MP3, which is speech-sized. */
 export const SPEECH_MIME = "audio/mpeg";
@@ -47,9 +54,7 @@ let loaded: Promise<FfmpegLike> | null = null;
 const loadFfmpeg = (): Promise<FfmpegLike> => {
   if (!loaded) {
     loaded = (async () => {
-      const { FFmpeg } = await import(
-        /* @vite-ignore */ `${CDN}/@ffmpeg/ffmpeg@${FFMPEG_VERSION}/dist/esm/index.js`
-      );
+      const { FFmpeg } = await import(/* @vite-ignore */ EXTRACTOR_ENTRY);
       const core = `${CDN}/@ffmpeg/core@${CORE_VERSION}/dist/esm`;
       const ffmpeg = new FFmpeg() as FfmpegLike;
 
