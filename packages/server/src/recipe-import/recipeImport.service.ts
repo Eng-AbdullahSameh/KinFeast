@@ -2,8 +2,7 @@ import { getAllRecipeCategories } from "../recipe-categories/recipeCategory.serv
 import {
   attemptRecipeExtraction,
   extractRecipeFromText,
-  nextKeyStart,
-  recipeAttemptPlan,
+  videoAttemptPlan,
   RecipeExtractionError,
   type ExtractedRecipe,
   type RecipeCategoryOption,
@@ -13,6 +12,7 @@ import { readRecipePage, RecipeLinkError } from "./recipeLink.js";
 import {
   deleteGeminiFile,
   findGeminiFileByDisplayName,
+  keyIndexFromDisplayName,
   readGeminiFile,
   VideoImportError,
 } from "./videoImport.js";
@@ -258,6 +258,9 @@ export const runVideoImportStep = async (
   const attempt = Math.max(0, Math.floor(Number(rawAttempt) || 0));
   const displayName =
     typeof rawDisplayName === "string" ? rawDisplayName.trim() : "";
+  // One import, one key: the session that uploaded the file recorded its key in
+  // the display name, and every call below uses that key and no other.
+  const keyIndex = displayName ? keyIndexFromDisplayName(displayName) : 0;
   const startedAt = Number(rawStartedAt);
   const knownName =
     typeof rawFileName === "string" && rawFileName.startsWith("files/")
@@ -296,7 +299,7 @@ export const runVideoImportStep = async (
     file = found;
   } else {
     try {
-      file = await readGeminiFile(knownName);
+      file = await readGeminiFile(knownName, keyIndex);
     } catch (error) {
       if (error instanceof VideoImportError) {
         throw new RecipeImportError(
@@ -311,12 +314,12 @@ export const runVideoImportStep = async (
   if (file.state === "PROCESSING") return { status: "processing" };
 
   if (file.state !== "ACTIVE") {
-    await deleteGeminiFile(file.name);
+    await deleteGeminiFile(file.name, keyIndex);
 
     return { status: "failed", code: "VIDEO_UNREADABLE" };
   }
 
-  const plan = recipeAttemptPlan();
+  const plan = videoAttemptPlan(keyIndex);
 
   if (attempt >= plan.length) {
     // Kept on purpose: the chef can try again on this same file for the next
@@ -335,45 +338,30 @@ export const runVideoImportStep = async (
   );
 
   if (result.kind === "ok") {
-    await deleteGeminiFile(file.name);
+    await deleteGeminiFile(file.name, keyIndex);
 
     return { status: "done", recipe: result.recipe };
   }
 
+  if (result.kind === "quota") {
+    // This key is spent and the import cannot borrow the other one: the file
+    // belongs to this key's project. Say so plainly instead of trying.
+    return { status: "failed", code: "GEMINI_QUOTA" };
+  }
+
   if (result.kind === "unentitled") {
-    // One answer is enough for this key: move straight to the next one.
-    const next = nextKeyStart(plan, attempt);
-
-    if (next >= plan.length) {
-      return { status: "failed", code: "GEMINI_UNAVAILABLE" };
-    }
-
-    return { status: "retry", nextAttempt: next, attemptsLeft: plan.length - next };
+    // A key-level rejection: no other key can serve this file either.
+    return { status: "failed", code: "GEMINI_UNAVAILABLE" };
   }
 
-  if (result.kind === "quota" || result.kind === "unreachable") {
-    // A spent key: jump to the first model of the next key. An unreachable one
-    // gets the same move, except on the last key, where the next model is the
-    // only thing left to try.
-    const nextKey = nextKeyStart(plan, attempt);
-    const next =
-      nextKey < plan.length
-        ? nextKey
-        : result.kind === "unreachable" && attempt + 1 < plan.length
-          ? attempt + 1
-          : plan.length;
-
-    if (next >= plan.length) {
-      return {
-        status: "failed",
-        code: result.kind === "quota" ? "GEMINI_QUOTA" : "GEMINI_BUSY",
-      };
-    }
-
-    return { status: "retry", nextAttempt: next, attemptsLeft: plan.length - next };
+  if (result.kind === "file_denied") {
+    // Google would not let this key's model read the file at all, so the video
+    // is unreadable rather than the service being down.
+    return { status: "failed", code: "VIDEO_UNREADABLE" };
   }
 
-  if (result.kind === "overload") {
+  if (result.kind === "unreachable" || result.kind === "overload") {
+    // Same key, next model: the attempt was too slow or the model was busy.
     const next = attempt + 1;
 
     if (next >= plan.length) {

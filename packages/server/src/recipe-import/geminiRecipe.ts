@@ -11,6 +11,14 @@ const DEFAULT_MODEL = "gemini-3.8-flash";
 const FALLBACK_MODEL = "gemini-flash-latest";
 const FALLBACK_MODEL_2 = "gemini-3.5-flash-lite";
 const REQUEST_TIMEOUT_MS = 10_000;
+/**
+ * A video attempt is a different size of request: the model watches the clip
+ * before it answers, and the logs show a real run still working at 20 seconds.
+ * So a video attempt gets its own, much longer cap. One attempt plus the file
+ * read stays far inside the function's 300 second limit, and no retry can fit
+ * after a timeout, so a video attempt is tried once per model.
+ */
+const VIDEO_REQUEST_TIMEOUT_MS = 60_000;
 const OVERALL_BUDGET_MS = 45_000;
 
 export type RecipeLanguage = "ar" | "en";
@@ -257,6 +265,7 @@ const requestGeminiOnce = async (
   schema: ReturnType<typeof buildResponseSchema>,
   system: string,
   video?: GeminiVideoPart,
+  timeoutMs = REQUEST_TIMEOUT_MS,
 ): Promise<{ ok: true; payload: GeminiResponse } | { ok: false; status: number; message: string }> => {
   let response: Response;
 
@@ -286,7 +295,7 @@ const requestGeminiOnce = async (
             responseSchema: schema,
           },
         }),
-        signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+        signal: AbortSignal.timeout(timeoutMs),
       },
     );
   } catch {
@@ -395,7 +404,24 @@ export type RecipeAttempt =
   | { kind: "quota"; status: number }
   | { kind: "unreachable"; status: number }
   | { kind: "unentitled"; status: number }
+  | { kind: "file_denied"; status: number; message: string }
   | { kind: "failed"; status: number; message: string };
+
+/**
+ * Google answers a file it cannot serve with 403 and a message naming the file.
+ * Only a 401 or a 403 that says nothing about a file may mark the key itself as
+ * unentitled.
+ */
+const isFilePermissionError = (status: number, message: string): boolean =>
+  status === 403 && /access the File/i.test(message);
+
+/**
+ * The model chain for one key, for the video import. A video import cannot
+ * change keys halfway: the file belongs to the project of the key that created
+ * it, so the other key could not read it even with quota to spare.
+ */
+export const videoAttemptPlan = (keyIndex: number): RecipeAttemptSlot[] =>
+  modelCandidates().map((model) => ({ keyIndex, model }));
 
 /**
  * One attempt on one model. Overload is reported as such so a caller can step
@@ -418,7 +444,15 @@ export const attemptRecipeExtraction = async (
   const system = systemPrompt(source);
   const schema = buildResponseSchema(categories.map((category) => category.id));
 
-  const result = await requestGemini(keyIndex, model, prompt, schema, system, video);
+  const result = await requestGemini(
+    keyIndex,
+    model,
+    prompt,
+    schema,
+    system,
+    video,
+    video ? VIDEO_REQUEST_TIMEOUT_MS : REQUEST_TIMEOUT_MS,
+  );
 
   if (result.ok) {
     // Which key and model served this is the only thing worth knowing here.
@@ -447,6 +481,22 @@ export const attemptRecipeExtraction = async (
   // A timeout says nothing about the model and everything about this key being
   // unreachable right now, so the next key gets the turn instead.
   if (result.status === 0) return { kind: "unreachable", status: 0 };
+
+  // A 403 that names a File is about the file, never about the key: Google
+  // answers this way when the file is gone, or when it belongs to another
+  // project. Marking the key unentitled for it would take a healthy key out of
+  // the pool over someone else's file.
+  if (isFilePermissionError(result.status, result.message)) {
+    console.error(
+      "[recipe-import] Gemini file permission denied: key",
+      keyIndex,
+      model,
+      result.status,
+      result.message.slice(0, 200),
+    );
+
+    return { kind: "file_denied", status: result.status, message: result.message };
+  }
 
   // A rejected key is a configuration problem, not a busy service and not a
   // spent quota: this key's project is not entitled to the free tier at all.
@@ -480,9 +530,18 @@ const requestGemini = async (
   schema: ReturnType<typeof buildResponseSchema>,
   system: string,
   video?: GeminiVideoPart,
+  timeoutMs = REQUEST_TIMEOUT_MS,
 ): ReturnType<typeof requestGeminiOnce> => {
   const startedAt = Date.now();
-  let result = await requestGeminiOnce(keyIndex, model, prompt, schema, system, video);
+  let result = await requestGeminiOnce(
+    keyIndex,
+    model,
+    prompt,
+    schema,
+    system,
+    video,
+    timeoutMs,
+  );
   let retried = 0;
 
   while (
@@ -492,11 +551,22 @@ const requestGemini = async (
   ) {
     const pause = TRANSIENT_RETRY_WAITS_MS[retried];
 
-    if (Date.now() - startedAt + pause + REQUEST_TIMEOUT_MS > TRANSIENT_BUDGET_MS) break;
+    // A second attempt has to fit the budget too. A video attempt is longer
+    // than the whole budget, so it is never retried: the caller moves to the
+    // next model instead.
+    if (Date.now() - startedAt + pause + timeoutMs > TRANSIENT_BUDGET_MS) break;
 
     await wait(pause);
     retried += 1;
-    result = await requestGeminiOnce(keyIndex, model, prompt, schema, system, video);
+    result = await requestGeminiOnce(
+      keyIndex,
+      model,
+      prompt,
+      schema,
+      system,
+      video,
+      timeoutMs,
+    );
   }
 
   return result;

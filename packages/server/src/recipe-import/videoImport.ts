@@ -7,9 +7,13 @@
  * every call does one bounded piece of work, because a serverless function is
  * capped around a minute.
  *
- * Every call here uses the same key pool the model calls use. A file operation
- * that only ever asked the first key died as "unreadable video" the moment that
- * key was spent or rejected, before any model was reached.
+ * One import belongs to one key: the key that opens the upload session owns the
+ * file, and only that key's project can read it or hand it to a model. So every
+ * file call for an import is pinned to that key, and the key's index travels in
+ * the display name so a stateless call can find it again.
+ *
+ * The pool is still used where nothing is owned yet: opening the session (any
+ * working key will do) and the sweep's listing.
  */
 
 const GEMINI_FILES_URL = "https://generativelanguage.googleapis.com";
@@ -203,9 +207,12 @@ export const createUploadSession = async (
 
   if (!isAllowedVideoType(type)) throw new VideoImportError("INVALID_UPLOAD");
 
-  const displayName = `${IMPORT_DISPLAY_PREFIX}-${Date.now()}`;
-
-  const session = await withKeyPool<string>("upload-session", async (key) => {
+  const session = await withKeyPool<{ uploadUrl: string; displayName: string }>(
+    "upload-session",
+    async (key, keyIndex) => {
+    // The display name records which key owns this upload, because the browser
+    // cannot read Google's reply and every later call needs the same key.
+    const displayName = `${IMPORT_DISPLAY_PREFIX}-k${keyIndex}-${Date.now()}`;
     const sent = await sendFileRequest(
       key,
       `${GEMINI_UPLOAD_URL}?uploadType=resumable`,
@@ -229,13 +236,57 @@ export const createUploadSession = async (
     // Without its URL the session is useless: the browser has nowhere to put
     // the bytes, and no other key can supply one for this upload.
     return uploadUrl
-      ? { ok: true, value: uploadUrl }
+      ? { ok: true, value: { uploadUrl, displayName } }
       : { ok: false, status: sent.value.status, message: "no upload url" };
-  });
+    },
+  );
 
   if (!session.ok) throw new VideoImportError("GEMINI_FAILED");
 
-  return { uploadUrl: session.value, displayName };
+  return session.value;
+};
+
+/**
+ * The key that owns an import, read back from the display name its session set.
+ * A name from before this scheme carries no key, and those files were made by
+ * the first key, which is also the fallback here.
+ */
+export const keyIndexFromDisplayName = (displayName: string): number => {
+  const match = /^kinfeast-import-k(\d+)-/.exec(displayName);
+  const index = match ? Number(match[1]) : 0;
+
+  return Number.isInteger(index) && index >= 0 ? index : 0;
+};
+
+/**
+ * Runs one Files API operation on the key that owns this import. There is no
+ * second key to fall back to: the file lives in this key's project, so another
+ * key could not touch it even when it has quota.
+ */
+const withImportKey = async <T>(
+  operation: FileOperation,
+  keyIndex: number,
+  attempt: (key: string) => Promise<FileAttempt<T>>,
+): Promise<{ ok: true; value: T } | { ok: false; failure: FileFailure }> => {
+  const key = apiKeys()[keyIndex];
+
+  if (!key) {
+    const failure = { keyIndex, status: 0, message: "no key configured" };
+
+    logFileFailure(operation, failure);
+
+    return { ok: false, failure };
+  }
+
+  const result = await attempt(key);
+
+  if (result.ok) return { ok: true, value: result.value };
+
+  const failure = { keyIndex, status: result.status, message: result.message };
+
+  logFileFailure(operation, failure);
+
+  return { ok: false, failure };
 };
 
 /**
@@ -257,7 +308,12 @@ export const findGeminiFileByDisplayName = async (
     throw new VideoImportError("INVALID_UPLOAD");
   }
 
-  const listed = await withKeyPool<GeminiFile | null>("list-files", async (key) => {
+  const keyIndex = keyIndexFromDisplayName(displayName);
+
+  const listed = await withImportKey<GeminiFile | null>(
+    "list-files",
+    keyIndex,
+    async (key) => {
     const url = new URL(`${GEMINI_FILES_URL}/v1beta/files`);
 
     url.searchParams.set("pageSize", "50");
@@ -279,7 +335,8 @@ export const findGeminiFileByDisplayName = async (
     );
 
     return { ok: true, value: match ?? null };
-  });
+    },
+  );
 
   if (!listed.ok) throw new VideoImportError("GEMINI_FAILED");
 
@@ -289,7 +346,10 @@ export const findGeminiFileByDisplayName = async (
 const filePath = (name: string): string =>
   `${GEMINI_FILES_URL}/v1beta/${name.startsWith("files/") ? name : `files/${name}`}`;
 
-export const readGeminiFile = async (name: string): Promise<GeminiFile> => {
+export const readGeminiFile = async (
+  name: string,
+  keyIndex = 0,
+): Promise<GeminiFile> => {
   if (!isVideoImportConfigured()) {
     throw new VideoImportError("VIDEO_NOT_CONFIGURED");
   }
@@ -298,7 +358,7 @@ export const readGeminiFile = async (name: string): Promise<GeminiFile> => {
     throw new VideoImportError("INVALID_UPLOAD");
   }
 
-  const read = await withKeyPool<GeminiFile>("read-file", async (key) => {
+  const read = await withImportKey<GeminiFile>("read-file", keyIndex, async (key) => {
     const sent = await sendFileRequest(key, filePath(name));
 
     if (!sent.ok) return sent;
@@ -319,22 +379,19 @@ export const readGeminiFile = async (name: string): Promise<GeminiFile> => {
 
 /**
  * Deletes one uploaded file. A failure here never stops the import, so it is
- * logged and swallowed; `startKeyIndex` is the key the listing just proved
- * works, so a spent first key is not asked again for every file of a sweep.
+ * logged and swallowed. `keyIndex` is the key that owns the file: the import's
+ * key for a file the import made, or the key whose listing just found it during
+ * a sweep.
  */
 export const deleteGeminiFile = async (
   name: string,
-  startKeyIndex = 0,
+  keyIndex = 0,
 ): Promise<void> => {
-  const deleted = await withKeyPool<null>(
-    "delete-file",
-    async (key) => {
-      const sent = await sendFileRequest(key, filePath(name), { method: "DELETE" });
+  const deleted = await withImportKey<null>("delete-file", keyIndex, async (key) => {
+    const sent = await sendFileRequest(key, filePath(name), { method: "DELETE" });
 
-      return sent.ok ? { ok: true, value: null } : sent;
-    },
-    startKeyIndex,
-  );
+    return sent.ok ? { ok: true, value: null } : sent;
+  });
 
   if (!deleted.ok) {
     console.error(
