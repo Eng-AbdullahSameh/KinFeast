@@ -553,10 +553,15 @@ export const extractRecipeFromText = async (
 
     if (result.status === 0 || result.status === 401 || result.status === 403) {
       // Unreachable or rejected: give the next key its turn instead of
-      // spending more attempts inside this one.
-      index = nextKeyStart(plan, index) - 1;
+      // spending more attempts inside this one. On the last key there is
+      // nowhere to move, so the next model gets the turn instead of giving up.
+      const nextKey = nextKeyStart(plan, index);
 
-      continue;
+      if (nextKey < plan.length) {
+        index = nextKey - 1;
+
+        continue;
+      }
     }
 
     if (!isOverloaded(result.status)) {

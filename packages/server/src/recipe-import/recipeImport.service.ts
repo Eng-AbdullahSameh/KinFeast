@@ -340,8 +340,16 @@ export const runVideoImportStep = async (
   }
 
   if (result.kind === "quota" || result.kind === "unreachable") {
-    // This key is spent or unreachable: jump to the first model of the next key.
-    const next = nextKeyStart(plan, attempt);
+    // A spent key: jump to the first model of the next key. An unreachable one
+    // gets the same move, except on the last key, where the next model is the
+    // only thing left to try.
+    const nextKey = nextKeyStart(plan, attempt);
+    const next =
+      nextKey < plan.length
+        ? nextKey
+        : result.kind === "unreachable" && attempt + 1 < plan.length
+          ? attempt + 1
+          : plan.length;
 
     if (next >= plan.length) {
       return {
