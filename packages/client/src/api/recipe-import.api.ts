@@ -159,7 +159,7 @@ export interface UploadedVideo {
  */
 export const uploadVideoToGemini = async (
   uploadUrl: string,
-  file: File,
+  file: Blob,
   onProgress?: (percent: number) => void,
 ): Promise<UploadedVideo | null> =>
   new Promise<UploadedVideo | null>((resolve) => {
@@ -168,7 +168,7 @@ export const uploadVideoToGemini = async (
     request.open("POST", uploadUrl);
     request.setRequestHeader("x-goog-upload-command", "upload, finalize");
     request.setRequestHeader("x-goog-upload-offset", "0");
-    request.setRequestHeader("content-type", file.type || "video/mp4");
+    request.setRequestHeader("content-type", file.type || "audio/mpeg");
 
     request.upload.onprogress = (event) => {
       if (event.lengthComputable && onProgress) {

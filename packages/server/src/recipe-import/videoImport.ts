@@ -20,6 +20,9 @@ const GEMINI_FILES_URL = "https://generativelanguage.googleapis.com";
 const GEMINI_UPLOAD_URL = `${GEMINI_FILES_URL}/upload/v1beta/files`;
 
 export const MAX_VIDEO_BYTES = 200 * 1024 * 1024;
+/** The browser extracts the audio first, so what arrives here is small: an hour
+ * of 16kHz mono speech is about 22MB. The cap leaves room for a longer file. */
+export const MAX_AUDIO_BYTES = 50 * 1024 * 1024;
 export const IMPORT_DISPLAY_PREFIX = "kinfeast-import";
 const SWEEP_AGE_MS = 10 * 60 * 1000;
 const REQUEST_TIMEOUT_MS = 20_000;
@@ -62,6 +65,15 @@ export interface GeminiFile {
 }
 
 const ALLOWED_MIME: Record<string, string> = {
+  // What the browser sends: the speech track pulled out of the video.
+  "audio/mpeg": "mp3",
+  "audio/mp3": "mp3",
+  "audio/wav": "wav",
+  "audio/x-wav": "wav",
+  "audio/mp4": "m4a",
+  "audio/ogg": "ogg",
+  "audio/flac": "flac",
+  // Kept so a chef already uploading a video when this ships is not cut off.
   "video/mp4": "mp4",
   "video/quicktime": "mov",
   "video/webm": "webm",
@@ -70,6 +82,10 @@ const ALLOWED_MIME: Record<string, string> = {
 
 export const isAllowedVideoType = (mimeType: string): boolean =>
   Boolean(ALLOWED_MIME[mimeType]);
+
+/** Audio and video have their own ceilings; anything else is not accepted. */
+const maxBytesFor = (mimeType: string): number =>
+  mimeType.startsWith("audio/") ? MAX_AUDIO_BYTES : MAX_VIDEO_BYTES;
 
 /** Which file operation is running. It only ever appears in a log line. */
 type FileOperation =
@@ -203,7 +219,7 @@ export const createUploadSession = async (
     throw new VideoImportError("INVALID_UPLOAD");
   }
 
-  if (size > MAX_VIDEO_BYTES) throw new VideoImportError("VIDEO_TOO_LARGE");
+  if (size > maxBytesFor(type)) throw new VideoImportError("VIDEO_TOO_LARGE");
 
   if (!isAllowedVideoType(type)) throw new VideoImportError("INVALID_UPLOAD");
 

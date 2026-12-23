@@ -147,7 +147,7 @@ const SOURCE_OPENING: Record<RecipeSource, string> = {
   text:
     "You turn a piece of text a person pasted into a single structured recipe. It can be a transcript, a screenshot's text or a recipe they wrote themselves.",
   video:
-    "You watch one cooking video and turn what it shows and says into a single structured recipe.",
+    "You listen to the speech from one cooking video and turn what it says into a single structured recipe.",
 };
 
 const systemPrompt = (source: RecipeSource): string =>
@@ -163,7 +163,8 @@ const SOURCE_LABEL: Record<RecipeSource, string> = {
   transcript: "The video transcript follows between the markers.",
   page: "The recipe page text follows between the markers.",
   text: "The pasted text follows between the markers.",
-  video: "The video is attached. Watch it, then write the recipe it makes.",
+  video:
+    "The audio track of the video is attached. Listen to it, then write the recipe it makes.",
 };
 
 const buildUserPrompt = (

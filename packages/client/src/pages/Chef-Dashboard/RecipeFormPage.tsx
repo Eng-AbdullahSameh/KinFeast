@@ -37,6 +37,11 @@ import {
 import { uploadRecipeImage } from "../../api/uploads.api";
 import { useDocumentTitle } from "../../hooks/useDocumentTitle";
 import { useLanguage } from "../../hooks/useLanguage";
+import {
+  AudioExtractionError,
+  extractSpeechAudio,
+  SPEECH_MIME,
+} from "../../features/recipe-import/extractAudio";
 import { translations } from "../../i18n";
 import { getRecipeCategoryName } from "../../utils/recipeCategoryTranslations";
 
@@ -62,7 +67,7 @@ interface Option {
 
 /** The import limits shown to the chef, and the ones the upload enforces. */
 const MAX_VIDEO_BYTES = 200 * 1024 * 1024;
-const MAX_VIDEO_SECONDS = 600;
+const MAX_VIDEO_SECONDS = 60 * 60;
 const VIDEO_POLL_INTERVAL_MS = 2000;
 
 /** One uploaded video being read: the file on Google, and when the upload started. */
@@ -138,6 +143,7 @@ function RecipeFormPage() {
     "link" | "text" | "youtube" | "video" | null
   >(null);
   const [uploadProgress, setUploadProgress] = useState<number | null>(null);
+  const [preparingAudio, setPreparingAudio] = useState(false);
   const [importError, setImportError] = useState("");
   const [importBusy, setImportBusy] = useState(false);
   const retryImportRef = useRef<(() => void) | null>(null);
@@ -500,7 +506,8 @@ function RecipeFormPage() {
     }
 
     setImportingKind("video");
-    setUploadProgress(0);
+    setUploadProgress(null);
+    setPreparingAudio(true);
     setImportError("");
     setImportBusy(false);
     retryImportRef.current = null;
@@ -508,14 +515,17 @@ function RecipeFormPage() {
     setImportServings(null);
 
     try {
-      const session = await createVideoUploadSession(
-        file.size,
-        file.type || "video/mp4",
-      );
+      // The video itself never leaves the device: only its audio is uploaded.
+      const audio = await extractSpeechAudio(file);
+
+      setPreparingAudio(false);
+      setUploadProgress(0);
+
+      const session = await createVideoUploadSession(audio.size, SPEECH_MIME);
       const startedAt = Date.now();
       const uploaded = await uploadVideoToGemini(
         session.uploadUrl,
-        file,
+        audio,
         setUploadProgress,
       );
 
@@ -531,10 +541,17 @@ function RecipeFormPage() {
 
       await pollVideoJob(job);
     } catch (importFailure) {
-      reportVideoFailure(importFailure);
+      if (importFailure instanceof AudioExtractionError) {
+        // The device could not read the file: say so and point at the text
+        // import, rather than leaving the chef with nothing.
+        setImportError(t.importAudioFailed);
+      } else {
+        reportVideoFailure(importFailure);
+      }
     } finally {
       setImportingKind(null);
       setUploadProgress(null);
+      setPreparingAudio(false);
     }
   };
 
@@ -846,9 +863,11 @@ function RecipeFormPage() {
                       <Upload size={16} />
                     )}
                     {importingKind === "video"
-                      ? uploadProgress === null
-                        ? t.importReading
-                        : `${t.importUploading} ${uploadProgress}%`
+                      ? preparingAudio
+                        ? t.importPreparingAudio
+                        : uploadProgress === null
+                          ? t.importReading
+                          : `${t.importUploading} ${uploadProgress}%`
                       : t.importVideoButton}
                   </button>
                 </div>

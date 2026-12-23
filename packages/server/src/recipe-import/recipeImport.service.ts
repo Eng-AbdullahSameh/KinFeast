@@ -334,7 +334,7 @@ export const runVideoImportStep = async (
     categories,
     language,
     "video",
-    { mimeType: file.mimeType ?? "video/mp4", fileUri: file.uri },
+    { mimeType: file.mimeType ?? "audio/mpeg", fileUri: file.uri },
   );
 
   if (result.kind === "ok") {

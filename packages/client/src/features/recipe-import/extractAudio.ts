@@ -1,0 +1,130 @@
+/**
+ * Pulls the speech out of a video in the browser, before anything is uploaded.
+ *
+ * The import only ever needs what is said, and a video is mostly pictures: ten
+ * minutes of it can be 200MB, while the same ten minutes as 16kHz mono audio is
+ * about 4MB. ffmpeg.wasm runs the extraction on the chef's own device, so the
+ * video never travels anywhere and the upload stays small enough for a longer
+ * recording.
+ *
+ * The tool is loaded from a CDN the first time a chef imports a video, so it
+ * costs nothing until then. If it cannot load or cannot read the file (an old
+ * phone, a huge file, an unusual container), the caller gets an
+ * AudioExtractionError and shows the fallback copy instead of failing silently.
+ */
+
+const CDN = "https://cdn.jsdelivr.net/npm";
+const FFMPEG_VERSION = "0.12.10";
+const CORE_VERSION = "0.12.6";
+
+/** What the extracted file is: mono, 16kHz, 48kbps MP3, which is speech-sized. */
+export const SPEECH_MIME = "audio/mpeg";
+const SPEECH_RATE = "16000";
+const SPEECH_BITRATE = "48k";
+
+export type AudioExtractionFailure = "unavailable" | "failed";
+
+export class AudioExtractionError extends Error {
+  readonly reason: AudioExtractionFailure;
+
+  constructor(reason: AudioExtractionFailure) {
+    super(reason);
+    this.reason = reason;
+  }
+}
+
+interface FfmpegLike {
+  load: (config: { coreURL: string; wasmURL: string }) => Promise<void>;
+  writeFile: (path: string, data: Uint8Array) => Promise<boolean>;
+  exec: (args: string[]) => Promise<number>;
+  readFile: (path: string) => Promise<Uint8Array | string>;
+  deleteFile: (path: string) => Promise<boolean>;
+}
+
+let loaded: Promise<FfmpegLike> | null = null;
+
+/** Loads the tool once per page; a failure is not cached, so a retry can work. */
+const loadFfmpeg = (): Promise<FfmpegLike> => {
+  if (!loaded) {
+    loaded = (async () => {
+      const [{ FFmpeg }, { toBlobURL }] = await Promise.all([
+        import(/* @vite-ignore */ `${CDN}/@ffmpeg/ffmpeg@${FFMPEG_VERSION}/dist/esm/index.js`),
+        import(/* @vite-ignore */ `${CDN}/@ffmpeg/util@${FFMPEG_VERSION}/dist/esm/index.js`),
+      ]);
+      const core = `${CDN}/@ffmpeg/core@${CORE_VERSION}/dist/esm`;
+      const ffmpeg = new FFmpeg() as FfmpegLike;
+
+      await ffmpeg.load({
+        coreURL: await toBlobURL(`${core}/ffmpeg-core.js`, "text/javascript"),
+        wasmURL: await toBlobURL(`${core}/ffmpeg-core.wasm`, "application/wasm"),
+      });
+
+      return ffmpeg;
+    })().catch(() => {
+      loaded = null;
+      throw new AudioExtractionError("unavailable");
+    });
+  }
+
+  return loaded;
+};
+
+const extensionOf = (file: File): string => {
+  const fromName = file.name.includes(".")
+    ? file.name.split(".").pop()!.toLowerCase()
+    : "";
+
+  if (/^[a-z0-9]{2,5}$/.test(fromName)) return fromName;
+
+  if (file.type.includes("quicktime")) return "mov";
+  if (file.type.includes("webm")) return "webm";
+  if (file.type.includes("matroska")) return "mkv";
+
+  return "mp4";
+};
+
+/**
+ * Returns the video's audio as a small MP3. The video bytes stay in the page:
+ * they are handed to the extractor, and the result is the only thing uploaded.
+ */
+export const extractSpeechAudio = async (file: File): Promise<Blob> => {
+  const ffmpeg = await loadFfmpeg();
+  const input = `video.${extensionOf(file)}`;
+  const output = "speech.mp3";
+
+  try {
+    await ffmpeg.writeFile(input, new Uint8Array(await file.arrayBuffer()));
+
+    const code = await ffmpeg.exec([
+      "-i",
+      input,
+      "-vn",
+      "-ac",
+      "1",
+      "-ar",
+      SPEECH_RATE,
+      "-b:a",
+      SPEECH_BITRATE,
+      "-f",
+      "mp3",
+      output,
+    ]);
+
+    if (code !== 0) throw new AudioExtractionError("failed");
+
+    const data = await ffmpeg.readFile(output);
+
+    if (typeof data === "string" || data.byteLength === 0) {
+      throw new AudioExtractionError("failed");
+    }
+
+    return new Blob([data], { type: SPEECH_MIME });
+  } catch (error) {
+    if (error instanceof AudioExtractionError) throw error;
+
+    throw new AudioExtractionError("failed");
+  } finally {
+    await ffmpeg.deleteFile(input).catch(() => undefined);
+    await ffmpeg.deleteFile(output).catch(() => undefined);
+  }
+};
