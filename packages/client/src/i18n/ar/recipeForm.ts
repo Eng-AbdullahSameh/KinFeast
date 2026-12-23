@@ -85,6 +85,8 @@ export const recipeForm = {
     "تعذّر تجهيز الصوت من هذا الفيديو على هذا الجهاز. جرّب مقطعاً أقصر، أو الصق نص الوصفة.",
   importUploading: "جارٍ الرفع",
   importReading: "جارٍ قراءة الصوت...",
+  importReadingPart: "جارٍ قراءة الجزء",
+  importMergingParts: "جارٍ جمع الأجزاء...",
   importVideoFailed: "تعذّر رفع الفيديو. جرّب مرة أخرى.",
   importFilledVideo: "تم الملء من الفيديو.",
   importFilledPage: "تم الملء من صفحة الوصفة.",

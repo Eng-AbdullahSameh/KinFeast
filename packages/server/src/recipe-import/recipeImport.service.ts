@@ -1,6 +1,7 @@
 import { getAllRecipeCategories } from "../recipe-categories/recipeCategory.service.js";
 import {
   attemptRecipeExtraction,
+  extractRecipeFromAudioPart,
   extractRecipeFromText,
   videoAttemptPlan,
   RecipeExtractionError,
@@ -67,6 +68,70 @@ export interface RecipeImportResult {
     languageCode: string;
   };
 }
+
+/**
+ * One piece of a long recording arrives as base64 audio in the body. Pieces are
+ * five minutes of speech, so the ceiling here is generous but still finite: a
+ * request larger than this is a client bug, not a recording.
+ */
+const MAX_PART_BASE64_CHARS = 6_000_000;
+
+export interface AudioPartImportRequest {
+  audio: string;
+  mimeType: string;
+  language: RecipeLanguage;
+  index: number;
+  total: number;
+}
+
+/** Reads one piece of a long recording, for the client to join with the others. */
+export const importRecipeFromAudioPart = async (
+  body: Record<string, unknown>,
+): Promise<RecipeImportResult> => {
+  const audio = typeof body.audio === "string" ? body.audio.trim() : "";
+
+  if (!audio || audio.length > MAX_PART_BASE64_CHARS) {
+    throw new RecipeImportError("INVALID_UPLOAD");
+  }
+
+  const mimeType =
+    typeof body.mimeType === "string" && body.mimeType.startsWith("audio/")
+      ? body.mimeType
+      : "audio/mpeg";
+
+  const index = typeof body.index === "number" ? Math.max(0, Math.round(body.index)) : 0;
+  const total = typeof body.total === "number" ? Math.max(1, Math.round(body.total)) : 1;
+
+  const categories = await getAllRecipeCategories();
+
+  if (categories.length === 0) throw new RecipeImportError("NO_CATEGORIES");
+
+  console.log(
+    "[recipe-import] audio part received:",
+    `${index + 1}/${total}`,
+    mimeType,
+    "base64",
+    audio.length,
+  );
+
+  try {
+    const recipe = await extractRecipeFromAudioPart(
+      { mimeType, data: audio },
+      categories,
+      readLanguage(body.language),
+      { index, total },
+    );
+
+    return { recipe, source: "video" };
+  } catch (error) {
+    // The client shows its own copy per code, so the reason has to survive.
+    if (error instanceof RecipeExtractionError) {
+      throw new RecipeImportError(error.code);
+    }
+
+    throw new RecipeImportError("GEMINI_FAILED");
+  }
+};
 
 const readLanguage = (rawLanguage: unknown): RecipeLanguage =>
   rawLanguage === "ar" ? "ar" : "en";

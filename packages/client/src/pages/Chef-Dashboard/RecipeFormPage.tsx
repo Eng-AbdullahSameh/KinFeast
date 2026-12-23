@@ -27,6 +27,7 @@ import { getCuisines, getRecipeCategories } from "../../api/recipes.api";
 import {
   createVideoUploadSession,
   importRecipeFromLink,
+  importRecipeFromAudioChunk,
   importRecipeFromText,
   importRecipeFromYoutube,
   RecipeImportError,
@@ -42,6 +43,7 @@ import {
   extractSpeechAudio,
   SPEECH_MIME,
 } from "../../features/recipe-import/extractAudio";
+import { mergeChunkRecipes } from "../../features/recipe-import/mergeChunks";
 import { translations } from "../../i18n";
 import { getRecipeCategoryName } from "../../utils/recipeCategoryTranslations";
 
@@ -144,6 +146,12 @@ function RecipeFormPage() {
   >(null);
   const [uploadProgress, setUploadProgress] = useState<number | null>(null);
   const [preparingAudio, setPreparingAudio] = useState(false);
+  /** Which piece of a long recording is being read, once it is split. */
+  const [chunkProgress, setChunkProgress] = useState<{
+    index: number;
+    total: number;
+  } | null>(null);
+  const [mergingParts, setMergingParts] = useState(false);
   const [importError, setImportError] = useState("");
   const [importBusy, setImportBusy] = useState(false);
   const retryImportRef = useRef<(() => void) | null>(null);
@@ -404,6 +412,60 @@ function RecipeFormPage() {
   /** The last upload, so a retry runs on the same Google file. */
   const videoJobRef = useRef<VideoJob | null>(null);
 
+  /**
+   * A long recording is read piece by piece. The pieces stay in the page, and
+   * so do the answers already read, so a retry picks up where it stopped
+   * instead of starting the recording again.
+   */
+  const chunkJobRef = useRef<{
+    pieces: Blob[];
+    recipes: ImportedRecipe[];
+    nextIndex: number;
+  } | null>(null);
+
+  const blobToBase64 = (blob: Blob): Promise<string> =>
+    new Promise((resolve, reject) => {
+      const reader = new FileReader();
+
+      reader.onload = () => {
+        const result = typeof reader.result === "string" ? reader.result : "";
+        const comma = result.indexOf(",");
+
+        resolve(comma >= 0 ? result.slice(comma + 1) : "");
+      };
+
+      reader.onerror = () => reject(new AudioExtractionError("failed"));
+      reader.readAsDataURL(blob);
+    });
+
+  /** Reads every piece of a long recording, then joins the answers into one recipe. */
+  const runChunkedImport = async () => {
+    const job = chunkJobRef.current;
+
+    if (!job) return;
+
+    setChunkProgress({ index: job.nextIndex, total: job.pieces.length });
+
+    while (job.nextIndex < job.pieces.length) {
+      const index = job.nextIndex;
+      const audio = await blobToBase64(job.pieces[index]);
+      const recipe = await importRecipeFromAudioChunk(
+        audio,
+        SPEECH_MIME,
+        language,
+        index,
+        job.pieces.length,
+      );
+
+      job.recipes.push(recipe);
+      job.nextIndex = index + 1;
+      setChunkProgress({ index: job.nextIndex, total: job.pieces.length });
+    }
+
+    setMergingParts(true);
+    applyImportedRecipe(mergeChunkRecipes(job.recipes), "video");
+  };
+
   const pollVideoJob = async (job: VideoJob) => {
     let attempt = 0;
 
@@ -456,13 +518,27 @@ function RecipeFormPage() {
     setImportBusy(retryable);
     retryImportRef.current = retryable
       ? () => {
-          const job = videoJobRef.current;
-
-          if (!job) return;
-
           setImportError("");
           setImportBusy(false);
           setImportingKind("video");
+
+          // A split recording resumes at the piece that failed; a single file
+          // reuses the Google file it already uploaded.
+          if (chunkJobRef.current) {
+            void runChunkedImport()
+              .catch(reportVideoFailure)
+              .finally(() => {
+                setImportingKind(null);
+                setChunkProgress(null);
+                setMergingParts(false);
+              });
+
+            return;
+          }
+
+          const job = videoJobRef.current;
+
+          if (!job) return;
 
           void pollVideoJob(job)
             .catch(reportVideoFailure)
@@ -516,12 +592,29 @@ function RecipeFormPage() {
     retryImportRef.current = null;
     setImportedSource(null);
     setImportServings(null);
+    setChunkProgress(null);
+    setMergingParts(false);
+    chunkJobRef.current = null;
+    videoJobRef.current = null;
 
     try {
-      // The video itself never leaves the device: only its audio is uploaded.
-      const audio = await extractSpeechAudio(file);
+      // The video itself never leaves the device: only its audio leaves it.
+      const pieces = await extractSpeechAudio(file, seconds);
 
       setPreparingAudio(false);
+
+      // A long recording is read as a few pieces, each one inside its own
+      // request. A short one keeps the single-file path it has always had.
+      if (pieces.length > 1) {
+        chunkJobRef.current = { pieces, recipes: [], nextIndex: 0 };
+
+        await runChunkedImport();
+
+        return;
+      }
+
+      const audio = pieces[0];
+
       setUploadProgress(0);
 
       const session = await createVideoUploadSession(audio.size, SPEECH_MIME);
@@ -555,6 +648,8 @@ function RecipeFormPage() {
       setImportingKind(null);
       setUploadProgress(null);
       setPreparingAudio(false);
+      setChunkProgress(null);
+      setMergingParts(false);
     }
   };
 
@@ -868,9 +963,13 @@ function RecipeFormPage() {
                     {importingKind === "video"
                       ? preparingAudio
                         ? t.importPreparingAudio
-                        : uploadProgress === null
-                          ? t.importReading
-                          : `${t.importUploading} ${uploadProgress}%`
+                        : mergingParts
+                          ? t.importMergingParts
+                          : chunkProgress
+                            ? `${t.importReadingPart} ${Math.min(chunkProgress.index + 1, chunkProgress.total)}/${chunkProgress.total}`
+                            : uploadProgress === null
+                              ? t.importReading
+                              : `${t.importUploading} ${uploadProgress}%`
                       : t.importVideoButton}
                   </button>
                 </div>

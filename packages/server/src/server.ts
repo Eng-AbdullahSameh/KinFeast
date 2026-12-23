@@ -39,7 +39,14 @@ app.set("trust proxy", 1);
 
 app.use(securityHeaders);
 app.use(cors());
-app.use(express.json({ limit: "1mb" }));
+// A long recording is read in five-minute pieces, and one piece needs more room
+// than the rest of the app. That route parses its own body, so the 1MB ceiling
+// below leaves it alone.
+app.use((req, res, next) => {
+  if (req.path === "/api/recipe-import/audio/part") return next();
+
+  return express.json({ limit: "1mb" })(req, res, next);
+});
 
 app.use("/api/health", healthRoutes);
 

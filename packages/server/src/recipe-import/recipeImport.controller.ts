@@ -3,6 +3,7 @@ import type { Response } from "express";
 import type { AuthenticatedRequest } from "../auth/auth.middleware.js";
 import { isRecipeExtractionConfigured } from "./geminiRecipe.js";
 import {
+  importRecipeFromAudioPart,
   importRecipeFromLink,
   importRecipeFromPastedText,
   importRecipeFromYoutube,
@@ -142,6 +143,14 @@ export const importRecipeFromLinkController = importHandler((body) =>
 
 export const importRecipeFromTextController = importHandler((body) =>
   importRecipeFromPastedText(body.text, body.language),
+);
+
+/**
+ * One piece of a long recording, sent inline as base64. The client calls this
+ * once per piece and joins the answers itself.
+ */
+export const importAudioPartController = importHandler((body) =>
+  importRecipeFromAudioPart(body),
 );
 
 /** Opens a resumable upload session so the browser can put the file on Google itself. */

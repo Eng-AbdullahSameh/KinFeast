@@ -85,6 +85,8 @@ export const recipeForm = {
     "This device couldn't prepare the audio from that video. Try a shorter clip, or paste the recipe text instead.",
   importUploading: "Uploading",
   importReading: "Reading the audio...",
+  importReadingPart: "Reading part",
+  importMergingParts: "Joining the parts...",
   importVideoFailed: "We couldn't upload that video. Try again.",
   importFilledVideo: "Filled from the video.",
   importFilledPage: "Filled from the recipe page.",

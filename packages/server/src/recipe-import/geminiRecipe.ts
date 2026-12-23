@@ -45,6 +45,7 @@ export class RecipeExtractionError extends Error {
     | "GEMINI_NOT_CONFIGURED"
     | "GEMINI_FAILED"
     | "GEMINI_BUSY"
+    | "GEMINI_TIMEOUT"
     | "GEMINI_QUOTA"
     | "GEMINI_UNAVAILABLE";
 
@@ -53,6 +54,7 @@ export class RecipeExtractionError extends Error {
       | "GEMINI_NOT_CONFIGURED"
       | "GEMINI_FAILED"
       | "GEMINI_BUSY"
+      | "GEMINI_TIMEOUT"
       | "GEMINI_QUOTA"
       | "GEMINI_UNAVAILABLE",
   ) {
@@ -260,6 +262,15 @@ export interface GeminiVideoPart {
   fileUri: string;
 }
 
+/**
+ * A piece of audio carried inside the request itself. No upload session, no file
+ * on Google's side, so no key has to stay the same across attempts.
+ */
+export interface GeminiInlineAudio {
+  mimeType: string;
+  data: string;
+}
+
 const requestGeminiOnce = async (
   keyIndex: number,
   model: string,
@@ -268,6 +279,7 @@ const requestGeminiOnce = async (
   system: string,
   video?: GeminiVideoPart,
   timeoutMs = REQUEST_TIMEOUT_MS,
+  inlineAudio?: GeminiInlineAudio,
 ): Promise<{ ok: true; payload: GeminiResponse } | { ok: false; status: number; message: string }> => {
   let response: Response;
 
@@ -287,7 +299,9 @@ const requestGeminiOnce = async (
               role: "user",
               parts: video
                 ? [{ fileData: video }, { text: prompt }]
-                : [{ text: prompt }],
+                : inlineAudio
+                  ? [{ inlineData: inlineAudio }, { text: prompt }]
+                  : [{ text: prompt }],
             },
           ],
           generationConfig: {
@@ -533,6 +547,7 @@ const requestGemini = async (
   system: string,
   video?: GeminiVideoPart,
   timeoutMs = REQUEST_TIMEOUT_MS,
+  inlineAudio?: GeminiInlineAudio,
 ): ReturnType<typeof requestGeminiOnce> => {
   const startedAt = Date.now();
   let result = await requestGeminiOnce(
@@ -543,6 +558,7 @@ const requestGemini = async (
     system,
     video,
     timeoutMs,
+    inlineAudio,
   );
   let retried = 0;
 
@@ -568,6 +584,7 @@ const requestGemini = async (
       system,
       video,
       timeoutMs,
+      inlineAudio,
     );
   }
 
@@ -691,4 +708,199 @@ export const extractRecipeFromText = async (
   throw new RecipeExtractionError(
     everyAttemptWasOverload ? "GEMINI_BUSY" : "GEMINI_FAILED",
   );
+};
+
+/** One piece of a long recording, and where it sits in the recording. */
+export interface AudioPartPosition {
+  index: number;
+  total: number;
+}
+
+/** A five-minute piece at 48kbps is small, but it still needs room to be read. */
+const AUDIO_PART_TIMEOUT_MS = 120_000;
+
+/**
+ * The whole point of the pieces: one function call reads one piece, so this
+ * budget only has to cover the models tried for that one piece.
+ */
+const AUDIO_PART_BUDGET_MS = 240_000;
+
+/**
+ * A piece in the middle of a recording may name no dish and list no steps, and
+ * that is fine: the pieces are joined afterwards. Only a piece with nothing at
+ * all in it is unusable.
+ */
+const normalizePart = (
+  raw: unknown,
+  categories: RecipeCategoryOption[],
+): ExtractedRecipe => {
+  const record = (raw ?? {}) as Record<string, unknown>;
+
+  const ingredients = (Array.isArray(record.ingredients) ? record.ingredients : [])
+    .map((item) => {
+      const entry = (item ?? {}) as Record<string, unknown>;
+      const name = asString(entry.name);
+      const quantity = asString(entry.quantity);
+
+      return { name, quantity: quantity || null };
+    })
+    .filter((item) => item.name.length > 0);
+
+  const steps = (Array.isArray(record.steps) ? record.steps : [])
+    .map((step) => asString(step))
+    .filter((step) => step.length > 0);
+
+  const categoryId = asPositiveInteger(record.category_id);
+  const knownCategory = categories.some((category) => category.id === categoryId);
+
+  return {
+    title: asString(record.title),
+    description: asString(record.description) || null,
+    ingredients,
+    steps,
+    cookingTimeMinutes: asPositiveInteger(record.cooking_time_minutes),
+    servings: asPositiveInteger(record.servings),
+    categoryId: knownCategory ? categoryId : null,
+  };
+};
+
+const buildPartPrompt = (
+  categories: RecipeCategoryOption[],
+  language: RecipeLanguage,
+  position: AudioPartPosition,
+): string => {
+  const base = buildUserPrompt("", categories, language, "video");
+  const place = [
+    `This audio is part ${position.index + 1} of ${position.total} of one long recording,`,
+    "played in order. Read only this part.",
+    "Use an empty string for any field this part does not cover, and an empty list",
+    "for any list it does not cover. Do not invent the rest of the recording.",
+  ];
+
+  // The parts are added together afterwards, so an estimate here would be
+  // counted once per piece. Only what this part says out loud counts.
+  const overrides = [
+    "",
+    "Because this is one part of a longer recording, these rules replace the ones above:",
+    "- cooking_time_minutes: only a time this part says out loud. Use 0 when it says none.",
+    "  Do not estimate: the parts are added together afterwards.",
+    "- servings: only a number this part says out loud. Use 0 when it says none.",
+    "- title: the dish name, only when this part says it.",
+  ];
+
+  return [...place, "", base, ...overrides].join("\n");
+};
+
+/**
+ * Reads one piece of a long recording and returns what that piece alone says.
+ *
+ * Every attempt carries the audio inline, so any key may answer: a busy model
+ * costs a retry, not the import.
+ */
+export const extractRecipeFromAudioPart = async (
+  audio: GeminiInlineAudio,
+  categories: RecipeCategoryOption[],
+  language: RecipeLanguage,
+  position: AudioPartPosition,
+): Promise<ExtractedRecipe> => {
+  if (!isRecipeExtractionConfigured()) {
+    throw new RecipeExtractionError("GEMINI_NOT_CONFIGURED");
+  }
+
+  const prompt = buildPartPrompt(categories, language, position);
+  const system = systemPrompt("video");
+  const schema = buildResponseSchema(categories.map((category) => category.id));
+
+  const startedAt = Date.now();
+  const plan = recipeAttemptPlan();
+  let lastStatus = 0;
+  let lastMessage = "no model answered";
+  let everyAttemptWasOverload = true;
+  let everyAttemptWasQuota = true;
+
+  for (const slot of plan) {
+    if (Date.now() - startedAt > AUDIO_PART_BUDGET_MS) break;
+
+    const result = await requestGemini(
+      slot.keyIndex,
+      slot.model,
+      prompt,
+      schema,
+      system,
+      undefined,
+      AUDIO_PART_TIMEOUT_MS,
+      audio,
+    );
+
+    // One line per attempt, so a failed piece can be read back in one look:
+    // which piece, which key and model, what Google said, how much audio.
+    console.log(
+      "[recipe-import] audio part",
+      `${position.index + 1}/${position.total}`,
+      "key",
+      slot.keyIndex,
+      slot.model,
+      "status",
+      result.ok ? 200 : result.status,
+      result.ok ? "ok" : result.message,
+      "base64",
+      audio.data.length,
+      "elapsed",
+      Date.now() - startedAt,
+    );
+
+    if (result.ok) {
+      return normalizePart(readJsonAnswer(result.payload), categories);
+    }
+
+    lastStatus = result.status;
+    lastMessage = result.message;
+
+    if (result.status !== 503) everyAttemptWasOverload = false;
+    if (result.status !== 429) everyAttemptWasQuota = false;
+  }
+
+  if (everyAttemptWasOverload) {
+    console.error(
+      "[recipe-import] audio part",
+      `${position.index + 1}/${position.total}`,
+      "failed: every model busy",
+      lastMessage,
+    );
+
+    throw new RecipeExtractionError("GEMINI_BUSY");
+  }
+
+  if (everyAttemptWasQuota) {
+    console.error(
+      "[recipe-import] audio part",
+      `${position.index + 1}/${position.total}`,
+      "failed: quota",
+      lastMessage,
+    );
+
+    throw new RecipeExtractionError("GEMINI_QUOTA");
+  }
+
+  if (lastStatus === 0) {
+    console.error(
+      "[recipe-import] audio part",
+      `${position.index + 1}/${position.total}`,
+      "failed: no answer within",
+      AUDIO_PART_TIMEOUT_MS,
+      "ms",
+    );
+
+    throw new RecipeExtractionError("GEMINI_TIMEOUT");
+  }
+
+  console.error(
+    "[recipe-import] audio part",
+    `${position.index + 1}/${position.total}`,
+    "failed: status",
+    lastStatus,
+    lastMessage,
+  );
+
+  throw new RecipeExtractionError("GEMINI_FAILED");
 };

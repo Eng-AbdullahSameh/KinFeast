@@ -201,6 +201,49 @@ export const uploadVideoToGemini = async (
     request.send(file);
   });
 
+/**
+ * One piece of a long recording, sent inside the request as base64 audio. No
+ * upload session and no file on Google's side: the model reads it and answers.
+ */
+export async function importRecipeFromAudioChunk(
+  audioBase64: string,
+  mimeType: string,
+  language: "ar" | "en",
+  index: number,
+  total: number,
+): Promise<ImportedRecipe> {
+  try {
+    const response = await apiClient.post<ImportResponse>(
+      "/recipe-import/audio/part",
+      { audio: audioBase64, mimeType, language, index, total },
+      // A piece is read by the model in one call; give it room to answer.
+      { timeout: 260_000 },
+    );
+
+    if (!response.data.success || !response.data.recipe) {
+      throw new RecipeImportError(
+        response.data.code ?? "IMPORT_FAILED",
+        response.data.message ?? "Unable to import this recipe.",
+      );
+    }
+
+    return response.data.recipe;
+  } catch (error) {
+    if (error instanceof RecipeImportError) throw error;
+
+    if (axios.isAxiosError(error)) {
+      const data = error.response?.data as ImportResponse | undefined;
+
+      throw new RecipeImportError(
+        data?.code ?? "IMPORT_FAILED",
+        data?.message ?? "Unable to import this recipe.",
+      );
+    }
+
+    throw new RecipeImportError("IMPORT_FAILED", "Unable to import this recipe.");
+  }
+}
+
 /** One step of the import job: wait for the file, or run one model attempt. */
 export async function runVideoImportStep(
   fileName: string,
