@@ -743,7 +743,7 @@ function RecipeFormPage() {
         </div>
 
         {!isEdit && (
-          <section className="mb-6 rounded-3xl border border-orange-200 bg-orange-50/70 p-6 shadow-sm dark:border-orange-900/40 dark:bg-orange-950/20 sm:p-8">
+          <section className={`${sectionClass} mb-6`}>
             <h2 className="text-lg font-bold text-stone-950 dark:text-white">
               {t.importTitle}
             </h2>
