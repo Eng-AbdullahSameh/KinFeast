@@ -10,7 +10,7 @@ const API_BASE = "https://generativelanguage.googleapis.com/v1beta/models";
 const DEFAULT_MODEL = "gemini-3.8-flash";
 const FALLBACK_MODEL = "gemini-flash-latest";
 const FALLBACK_MODEL_2 = "gemini-3.5-flash-lite";
-const REQUEST_TIMEOUT_MS = 15_000;
+const REQUEST_TIMEOUT_MS = 10_000;
 const OVERALL_BUDGET_MS = 45_000;
 
 export type RecipeLanguage = "ar" | "en";
@@ -387,6 +387,7 @@ export type RecipeAttempt =
   | { kind: "ok"; recipe: ExtractedRecipe }
   | { kind: "overload"; status: number }
   | { kind: "quota"; status: number }
+  | { kind: "unreachable"; status: number }
   | { kind: "failed"; status: number; message: string };
 
 /**
@@ -435,6 +436,10 @@ export const attemptRecipeExtraction = async (
   );
 
   if (result.status === 429) return { kind: "quota", status: 429 };
+
+  // A timeout says nothing about the model and everything about this key being
+  // unreachable right now, so the next key gets the turn instead.
+  if (result.status === 0) return { kind: "unreachable", status: 0 };
 
   return isOverloaded(result.status)
     ? { kind: "overload", status: result.status }
@@ -535,6 +540,14 @@ export const extractRecipeFromText = async (
     }
 
     everyKeyOutOfQuota = false;
+
+    if (result.status === 0) {
+      // Unreachable: give the next key its turn instead of spending more
+      // timeouts inside this one.
+      index = nextKeyStart(plan, index) - 1;
+
+      continue;
+    }
 
     if (!isOverloaded(result.status)) {
       everyAttemptWasOverload = false;

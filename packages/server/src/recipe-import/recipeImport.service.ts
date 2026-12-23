@@ -339,12 +339,15 @@ export const runVideoImportStep = async (
     return { status: "done", recipe: result.recipe };
   }
 
-  if (result.kind === "quota") {
-    // This key is spent: jump to the first model of the next key.
+  if (result.kind === "quota" || result.kind === "unreachable") {
+    // This key is spent or unreachable: jump to the first model of the next key.
     const next = nextKeyStart(plan, attempt);
 
     if (next >= plan.length) {
-      return { status: "failed", code: "GEMINI_QUOTA" };
+      return {
+        status: "failed",
+        code: result.kind === "quota" ? "GEMINI_QUOTA" : "GEMINI_BUSY",
+      };
     }
 
     return { status: "retry", nextAttempt: next, attemptsLeft: plan.length - next };
