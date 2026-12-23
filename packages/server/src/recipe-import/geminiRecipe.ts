@@ -413,6 +413,9 @@ export const attemptRecipeExtraction = async (
   const result = await requestGemini(keyIndex, model, prompt, schema, system, video);
 
   if (result.ok) {
+    // Which key and model served this is the only thing worth knowing here.
+    console.log("[recipe-import] Gemini answered: key", keyIndex, model);
+
     try {
       return {
         kind: "ok",
