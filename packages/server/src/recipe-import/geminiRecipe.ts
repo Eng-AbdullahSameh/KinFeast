@@ -32,17 +32,35 @@ export interface ExtractedRecipe {
 }
 
 export class RecipeExtractionError extends Error {
-  readonly code: "GEMINI_NOT_CONFIGURED" | "GEMINI_FAILED" | "GEMINI_BUSY";
+  readonly code:
+    | "GEMINI_NOT_CONFIGURED"
+    | "GEMINI_FAILED"
+    | "GEMINI_BUSY"
+    | "GEMINI_QUOTA";
 
-  constructor(code: "GEMINI_NOT_CONFIGURED" | "GEMINI_FAILED" | "GEMINI_BUSY") {
+  constructor(
+    code: "GEMINI_NOT_CONFIGURED" | "GEMINI_FAILED" | "GEMINI_BUSY" | "GEMINI_QUOTA",
+  ) {
     super(code);
     this.code = code;
   }
 }
 
-const apiKey = (): string => process.env.GEMINI_API_KEY?.trim() ?? "";
+/**
+ * Each key belongs to its own AI Studio project, so each has its own daily
+ * quota. They are read from the environment and never logged, echoed or
+ * written anywhere: only the index is ever mentioned.
+ */
+const KEY_ENV_NAMES = ["GEMINI_API_KEY", "GEMINI_API_KEY_2", "GEMINI_API_KEY_3"] as const;
 
-export const isRecipeExtractionConfigured = (): boolean => apiKey().length > 0;
+const apiKeys = (): string[] =>
+  KEY_ENV_NAMES.map((name) => process.env[name]?.trim() ?? "").filter(
+    (key) => key.length > 0,
+  );
+
+const apiKey = (index = 0): string => apiKeys()[index] ?? "";
+
+export const isRecipeExtractionConfigured = (): boolean => apiKeys().length > 0;
 
 const modelName = (): string =>
   process.env.GEMINI_MODEL?.trim() || DEFAULT_MODEL;
@@ -76,6 +94,34 @@ const modelCandidates = (): string[] =>
 
 /** The fixed chain, in order, for callers that drive it one attempt at a time. */
 export const recipeModelChain = (): string[] => modelCandidates();
+
+/** One attempt: which key, which model. The key itself never leaves this file. */
+export interface RecipeAttemptSlot {
+  keyIndex: number;
+  model: string;
+}
+
+/**
+ * The whole plan, key by key: every model on the first key, then every model on
+ * the second, and so on. A key is never tried twice for the same request.
+ */
+export const recipeAttemptPlan = (): RecipeAttemptSlot[] => {
+  const models = modelCandidates();
+
+  return apiKeys().flatMap((_key, keyIndex) =>
+    models.map((model) => ({ keyIndex, model })),
+  );
+};
+
+/** The first slot of the next key, or the end of the plan. */
+export const nextKeyStart = (plan: RecipeAttemptSlot[], index: number): number => {
+  const keyIndex = plan[index]?.keyIndex ?? 0;
+  const found = plan.findIndex(
+    (slot, position) => position > index && slot.keyIndex !== keyIndex,
+  );
+
+  return found === -1 ? plan.length : found;
+};
 
 export type RecipeSource = "transcript" | "page" | "text" | "video";
 
@@ -199,6 +245,7 @@ export interface GeminiVideoPart {
 }
 
 const requestGeminiOnce = async (
+  keyIndex: number,
   model: string,
   prompt: string,
   schema: ReturnType<typeof buildResponseSchema>,
@@ -214,7 +261,7 @@ const requestGeminiOnce = async (
         method: "POST",
         headers: {
           "content-type": "application/json",
-          "x-goog-api-key": apiKey(),
+          "x-goog-api-key": apiKey(keyIndex),
         },
         body: JSON.stringify({
           systemInstruction: { parts: [{ text: system }] },
@@ -339,6 +386,7 @@ const normalizeRecipe = (
 export type RecipeAttempt =
   | { kind: "ok"; recipe: ExtractedRecipe }
   | { kind: "overload"; status: number }
+  | { kind: "quota"; status: number }
   | { kind: "failed"; status: number; message: string };
 
 /**
@@ -346,7 +394,7 @@ export type RecipeAttempt =
  * to the next model without guessing why the attempt ended.
  */
 export const attemptRecipeExtraction = async (
-  model: string,
+  slot: RecipeAttemptSlot,
   text: string,
   categories: RecipeCategoryOption[],
   language: RecipeLanguage,
@@ -357,11 +405,12 @@ export const attemptRecipeExtraction = async (
     throw new RecipeExtractionError("GEMINI_NOT_CONFIGURED");
   }
 
+  const { keyIndex, model } = slot;
   const prompt = buildUserPrompt(text, categories, language, source);
   const system = systemPrompt(source);
   const schema = buildResponseSchema(categories.map((category) => category.id));
 
-  const result = await requestGemini(model, prompt, schema, system, video);
+  const result = await requestGemini(keyIndex, model, prompt, schema, system, video);
 
   if (result.ok) {
     try {
@@ -375,11 +424,14 @@ export const attemptRecipeExtraction = async (
   }
 
   console.error(
-    "[recipe-import] Gemini attempt failed:",
+    "[recipe-import] Gemini attempt failed: key",
+    keyIndex,
     model,
     result.status,
     result.message.slice(0, 200),
   );
+
+  if (result.status === 429) return { kind: "quota", status: 429 };
 
   return isOverloaded(result.status)
     ? { kind: "overload", status: result.status }
@@ -393,6 +445,7 @@ export const attemptRecipeExtraction = async (
  * so a request never runs past the function's limit.
  */
 const requestGemini = async (
+  keyIndex: number,
   model: string,
   prompt: string,
   schema: ReturnType<typeof buildResponseSchema>,
@@ -400,7 +453,7 @@ const requestGemini = async (
   video?: GeminiVideoPart,
 ): ReturnType<typeof requestGeminiOnce> => {
   const startedAt = Date.now();
-  let result = await requestGeminiOnce(model, prompt, schema, system, video);
+  let result = await requestGeminiOnce(keyIndex, model, prompt, schema, system, video);
   let retried = 0;
 
   while (
@@ -414,7 +467,7 @@ const requestGemini = async (
 
     await wait(pause);
     retried += 1;
-    result = await requestGeminiOnce(model, prompt, schema, system, video);
+    result = await requestGeminiOnce(keyIndex, model, prompt, schema, system, video);
   }
 
   return result;
@@ -436,14 +489,24 @@ export const extractRecipeFromText = async (
   const schema = buildResponseSchema(categories.map((category) => category.id));
 
   const startedAt = Date.now();
+  const plan = recipeAttemptPlan();
   let everyAttemptWasOverload = true;
+  let everyKeyOutOfQuota = true;
   let lastStatus = 0;
   let lastMessage = "no model answered";
 
-  for (const model of modelCandidates()) {
+  for (let index = 0; index < plan.length; index += 1) {
     if (Date.now() - startedAt > OVERALL_BUDGET_MS) break;
 
-    const result = await requestGemini(model, prompt, schema, system, video);
+    const slot = plan[index];
+    const result = await requestGemini(
+      slot.keyIndex,
+      slot.model,
+      prompt,
+      schema,
+      system,
+      video,
+    );
 
     if (result.ok) {
       return normalizeRecipe(readJsonAnswer(result.payload), categories);
@@ -453,11 +516,22 @@ export const extractRecipeFromText = async (
     lastMessage = result.message;
 
     console.error(
-      "[recipe-import] Gemini attempt failed:",
-      model,
+      "[recipe-import] Gemini attempt failed: key",
+      slot.keyIndex,
+      slot.model,
       result.status,
       result.message.slice(0, 200),
     );
+
+    if (result.status === 429) {
+      // This key is out for the day: skip the rest of its models and move on.
+      everyAttemptWasOverload = false;
+      index = nextKeyStart(plan, index) - 1;
+
+      continue;
+    }
+
+    everyKeyOutOfQuota = false;
 
     if (!isOverloaded(result.status)) {
       everyAttemptWasOverload = false;
@@ -470,7 +544,10 @@ export const extractRecipeFromText = async (
     lastStatus,
     lastMessage.slice(0, 200),
     everyAttemptWasOverload ? "(overloaded)" : "",
+    everyKeyOutOfQuota ? "(every key out of quota)" : "",
   );
+
+  if (everyKeyOutOfQuota) throw new RecipeExtractionError("GEMINI_QUOTA");
 
   throw new RecipeExtractionError(
     everyAttemptWasOverload ? "GEMINI_BUSY" : "GEMINI_FAILED",

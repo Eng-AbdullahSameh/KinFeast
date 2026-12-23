@@ -460,9 +460,11 @@ function RecipeFormPage() {
       : null;
 
     setImportError(
-      code === "GEMINI_BUSY"
-        ? t.importBusy
-        : code === "GEMINI_FAILED"
+      code === "GEMINI_QUOTA"
+        ? t.importQuota
+        : code === "GEMINI_BUSY"
+          ? t.importBusy
+          : code === "GEMINI_FAILED"
           ? t.importFailedKeep
           : code === "VIDEO_TOO_LARGE"
             ? t.importVideoTooLarge

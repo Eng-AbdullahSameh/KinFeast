@@ -2,7 +2,8 @@ import { getAllRecipeCategories } from "../recipe-categories/recipeCategory.serv
 import {
   attemptRecipeExtraction,
   extractRecipeFromText,
-  recipeModelChain,
+  nextKeyStart,
+  recipeAttemptPlan,
   RecipeExtractionError,
   type ExtractedRecipe,
   type RecipeCategoryOption,
@@ -39,6 +40,7 @@ export type RecipeImportErrorCode =
   | "GEMINI_NOT_CONFIGURED"
   | "GEMINI_FAILED"
   | "GEMINI_BUSY"
+  | "GEMINI_QUOTA"
   | "NO_CATEGORIES";
 
 export class RecipeImportError extends Error {
@@ -313,17 +315,17 @@ export const runVideoImportStep = async (
     return { status: "failed", code: "VIDEO_UNREADABLE" };
   }
 
-  const chain = recipeModelChain();
+  const plan = recipeAttemptPlan();
 
-  if (attempt >= chain.length) {
+  if (attempt >= plan.length) {
     // Kept on purpose: the chef can try again on this same file for the next
     // ten minutes without uploading it a second time.
-    return { status: "failed", code: "GEMINI_BUSY" };
+    return { status: "failed", code: "GEMINI_QUOTA" };
   }
 
   const categories = await readCategories();
   const result = await attemptRecipeExtraction(
-    chain[attempt],
+    plan[attempt],
     "",
     categories,
     language,
@@ -337,14 +339,25 @@ export const runVideoImportStep = async (
     return { status: "done", recipe: result.recipe };
   }
 
+  if (result.kind === "quota") {
+    // This key is spent: jump to the first model of the next key.
+    const next = nextKeyStart(plan, attempt);
+
+    if (next >= plan.length) {
+      return { status: "failed", code: "GEMINI_QUOTA" };
+    }
+
+    return { status: "retry", nextAttempt: next, attemptsLeft: plan.length - next };
+  }
+
   if (result.kind === "overload") {
     const next = attempt + 1;
 
-    if (next >= chain.length) {
+    if (next >= plan.length) {
       return { status: "failed", code: "GEMINI_BUSY" };
     }
 
-    return { status: "retry", nextAttempt: next, attemptsLeft: chain.length - next };
+    return { status: "retry", nextAttempt: next, attemptsLeft: plan.length - next };
   }
 
   // Same reason as above: kept so the retry button can run on this file.
