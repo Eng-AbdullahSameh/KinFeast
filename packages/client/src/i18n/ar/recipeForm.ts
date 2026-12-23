@@ -93,6 +93,8 @@ export const recipeForm = {
   importLinkFailed: "تعذّر قراءة هذه الصفحة. الصق نص الوصفة بدلاً من ذلك.",
   importTextTooShort: "الصق نصاً أطول قليلاً حتى نتمكن من إيجاد الوصفة.",
   importBusy: "خدمة الذكاء الاصطناعي مشغولة حالياً. حاول مرة أخرى بعد قليل.",
+  importTimeout:
+    "قد تستغرق قراءة تسجيل طويل بعض الوقت. حاول مرة أخرى، أو استخدم مقطعاً أقصر.",
   importRetry: "حاول مرة أخرى",
   importServingsLabel: "عدد الأشخاص",
   importInvalidUrl: "الصق رابط الوصفة.",

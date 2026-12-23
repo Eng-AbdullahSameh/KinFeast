@@ -40,6 +40,7 @@ export type RecipeImportErrorCode =
   | "GEMINI_NOT_CONFIGURED"
   | "GEMINI_FAILED"
   | "GEMINI_BUSY"
+  | "GEMINI_TIMEOUT"
   | "GEMINI_QUOTA"
   | "GEMINI_UNAVAILABLE"
   | "NO_CATEGORIES";
@@ -362,10 +363,15 @@ export const runVideoImportStep = async (
 
   if (result.kind === "unreachable" || result.kind === "overload") {
     // Same key, next model: the attempt was too slow or the model was busy.
+    // The two are reported apart, because one is Google's capacity and the
+    // other is a long recording that needs another try.
     const next = attempt + 1;
 
     if (next >= plan.length) {
-      return { status: "failed", code: "GEMINI_BUSY" };
+      return {
+        status: "failed",
+        code: result.kind === "unreachable" ? "GEMINI_TIMEOUT" : "GEMINI_BUSY",
+      };
     }
 
     return { status: "retry", nextAttempt: next, attemptsLeft: plan.length - next };

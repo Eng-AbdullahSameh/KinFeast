@@ -12,13 +12,14 @@ const FALLBACK_MODEL = "gemini-flash-latest";
 const FALLBACK_MODEL_2 = "gemini-3.5-flash-lite";
 const REQUEST_TIMEOUT_MS = 10_000;
 /**
- * A video attempt is a different size of request: the model watches the clip
- * before it answers, and the logs show a real run still working at 20 seconds.
- * So a video attempt gets its own, much longer cap. One attempt plus the file
- * read stays far inside the function's 300 second limit, and no retry can fit
- * after a timeout, so a video attempt is tried once per model.
+ * A video attempt is a different size of request: the model listens to the whole
+ * recording before it answers, and a fifteen minute clip can take a while on
+ * Google's side. So a video attempt gets its own, much longer cap: 150 seconds
+ * plus the 20 second file read still leaves room inside the function's 300
+ * second limit. No retry can fit after a timeout, so a video attempt is tried
+ * once per model.
  */
-const VIDEO_REQUEST_TIMEOUT_MS = 60_000;
+const VIDEO_REQUEST_TIMEOUT_MS = 150_000;
 const OVERALL_BUDGET_MS = 45_000;
 
 export type RecipeLanguage = "ar" | "en";

@@ -62,6 +62,10 @@ const ERRORS: Record<RecipeImportErrorCode, [number, string]> = {
     503,
     "The AI service is busy right now. Try again in a little while.",
   ],
+  GEMINI_TIMEOUT: [
+    503,
+    "Reading this recording took too long. Try again, or use a shorter clip.",
+  ],
   NO_CATEGORIES: [503, "There are no recipe categories to fill in yet."],
 };
 

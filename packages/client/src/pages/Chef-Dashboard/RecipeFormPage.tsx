@@ -450,7 +450,8 @@ function RecipeFormPage() {
       importFailure instanceof RecipeImportError
         ? importFailure.code
         : "IMPORT_FAILED";
-    const retryable = code === "GEMINI_BUSY" || code === "GEMINI_FAILED";
+    const retryable =
+      code === "GEMINI_BUSY" || code === "GEMINI_TIMEOUT" || code === "GEMINI_FAILED";
 
     setImportBusy(retryable);
     retryImportRef.current = retryable
@@ -476,7 +477,9 @@ function RecipeFormPage() {
         ? t.importQuota
         : code === "GEMINI_BUSY"
           ? t.importBusy
-          : code === "GEMINI_FAILED"
+          : code === "GEMINI_TIMEOUT"
+            ? t.importTimeout
+            : code === "GEMINI_FAILED"
           ? t.importFailedKeep
           : code === "VIDEO_TOO_LARGE"
             ? t.importVideoTooLarge
