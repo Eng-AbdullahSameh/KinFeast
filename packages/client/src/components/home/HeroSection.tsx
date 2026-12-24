@@ -80,9 +80,11 @@ export default function HeroSection() {
                 <p className="text-sm font-bold text-stone-900 dark:text-white">
                   {t.stats.trending}
                 </p>
+                {/* Hidden for now at Abdullah's request. Keep the value code for later.
                 <p className="text-xs text-stone-500 dark:text-stone-400">
                   {t.stats.trendingDescription}
                 </p>
+                */}
               </div>
             </div>
           </div>
@@ -95,9 +97,11 @@ export default function HeroSection() {
                 <p className="text-sm font-bold text-stone-900 dark:text-white">
                   {t.stats.underThirtyMinutes}
                 </p>
+                {/* Hidden for now at Abdullah's request. Keep the value code for later.
                 <p className="text-xs text-stone-500 dark:text-stone-400">
                   {t.stats.underThirtyMinutesDescription}
                 </p>
+                */}
               </div>
             </div>
           </div>
