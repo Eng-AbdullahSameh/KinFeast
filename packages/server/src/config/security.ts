@@ -1,6 +1,6 @@
 import { Ratelimit } from "@upstash/ratelimit";
-import { Redis } from "@upstash/redis";
 import { rateLimit } from "express-rate-limit";
+import { redis as sharedRedis } from "./redis.js";
 import type { RequestHandler } from "express";
 import helmet from "helmet";
 
@@ -16,11 +16,7 @@ export const securityHeaders = helmet({
   referrerPolicy: { policy: "no-referrer" },
 });
 
-const redisUrl = process.env.UPSTASH_REDIS_REST_URL?.trim();
-const redisToken = process.env.UPSTASH_REDIS_REST_TOKEN?.trim();
-
-const redis =
-  redisUrl && redisToken ? new Redis({ url: redisUrl, token: redisToken }) : null;
+const redis = sharedRedis;
 
 /**
  * "redis" means every serverless instance shares one counter. "memory" is the
