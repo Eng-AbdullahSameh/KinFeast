@@ -1,6 +1,7 @@
 import type { Request, Response } from "express";
 
 import { subscribeToNewsletter } from "./newsletter.service.js";
+import { sharedLimit } from "../config/sharedLimit.js";
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -39,7 +40,15 @@ export const subscribeController = async (req: Request, res: Response) => {
     });
   }
 
-  if (isRateLimited(getClientKey(req))) {
+  const clientKey = getClientKey(req);
+  const shared = await sharedLimit(
+    "kinfeast:newsletter",
+    MAX_REQUESTS_PER_WINDOW,
+    WINDOW_MS / 1000,
+    clientKey,
+  );
+
+  if (shared === false || (shared === null && isRateLimited(clientKey))) {
     return res.status(429).json({
       success: false,
       message: "Too many attempts. Please try again later.",
