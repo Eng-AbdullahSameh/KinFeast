@@ -85,7 +85,7 @@ app.listen(PORT, () => {
   console.log(`🚀🚀 KinFeast API running on port ${PORT}`);
   if (!isMailConfigured()) {
     console.warn(
-      "[mail] RESEND_API_KEY or MAIL_FROM is missing; password reset and email confirmation stay disabled.",
+      "[mail] BREVO_API_KEY (or RESEND_API_KEY) and MAIL_FROM are missing; password reset and email confirmation stay disabled.",
     );
   }
 
