@@ -1,4 +1,5 @@
 import pool from "../config/database.js";
+import { sendNotificationEmail } from "./notification.email.js";
 
 export type NotificationType =
   | "recipe_approved"
@@ -47,6 +48,16 @@ export const createNotification = async (
         JSON.stringify(input.metadata ?? {}),
       ],
     );
+
+    // The in-app row is the record; the email is a copy of it for the three
+    // events people need to hear about without opening the site.
+    if (input.type !== "announcement") {
+      await sendNotificationEmail(
+        input.type,
+        input.userId as string | number,
+        input.metadata ?? {},
+      );
+    }
   } catch (error) {
     console.error("Create notification error:", error);
   }

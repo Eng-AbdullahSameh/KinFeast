@@ -1,4 +1,7 @@
-import { ArrowRight, Clock, Sparkles, TrendingUp } from "lucide-react";
+import { ArrowRight, Clock, TrendingUp } from "lucide-react";
+// Sparkles is only used by the hidden hero badge below. Bring it back with the
+// badge when the site has real numbers to show.
+// import { Sparkles } from "lucide-react";
 import { useLanguage } from "../../hooks/useLanguage";
 import { translations } from "../../i18n";
 
@@ -14,11 +17,15 @@ export default function HeroSection() {
       </div>
       <div className="page-container relative grid min-h-[calc(100vh-5rem)] items-center gap-12 py-12 sm:py-16 lg:grid-cols-2 lg:gap-8 lg:py-8">
         <div className="max-w-2xl">
-          {/* Badge */}
+          {/*
+            Hidden until there are real numbers to show. "Join 2M+ food lovers"
+            was a placeholder; restore this block (and the Sparkles import
+            above) once the figure is real.
           <div className="mb-8 inline-flex items-center gap-2 rounded-full bg-orange-500/10 px-4 py-2 text-sm font-semibold text-orange-600 backdrop-blur-sm dark:bg-orange-400/10 dark:text-orange-400">
             <Sparkles size={16} className="animate-pulse" aria-hidden="true" />
             {t.badge}
           </div>
+          */}
           {/* Headline */}
           <h1 className="min-h-fit text-4xl font-bold tracking-tight text-stone-900 sm:text-5xl lg:text-6xl dark:text-white">
             {t.title.firstLine}

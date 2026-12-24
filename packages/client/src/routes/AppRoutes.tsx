@@ -198,6 +198,9 @@ const AccessibilityPage = lazy(
 const CommunityGuidelinesPage = lazy(
   () => import("../pages/CommunityGuidelinesPage"),
 );
+const UnderDevelopmentPage = lazy(
+  () => import("../pages/UnderDevelopmentPage"),
+);
 const PressPage = lazy(
   () => import("../pages/PressPage"),
 );
@@ -633,6 +636,13 @@ function AppRoutes() {
           <Route
             path="/community-guidelines"
             element={<CommunityGuidelinesPage />}
+          />
+
+          {/* Reachable on purpose, but not linked from the footer or the nav
+              yet; it is the page the site shows for sections still being built. */}
+          <Route
+            path="/under-development"
+            element={<UnderDevelopmentPage />}
           />
 
           <Route path="*" element={<NotFoundPage />} />

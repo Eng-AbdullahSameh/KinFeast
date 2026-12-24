@@ -38,6 +38,8 @@ import {
   finishAccountDeletionController,
   sendAdminAnnouncementController,
   getAdminModerationController,
+  sendAdminNewsletterController,
+  sendAdminMailTestController,
 } from "../admin/admin.controller.js";
 
 const router = Router();
@@ -153,6 +155,20 @@ router.post(
   authenticateToken,
   requireRole("admin"),
   sendAdminAnnouncementController,
+);
+
+router.post(
+  "/newsletter/send",
+  authenticateToken,
+  requireRole("admin"),
+  sendAdminNewsletterController,
+);
+
+router.post(
+  "/mail/test",
+  authenticateToken,
+  requireRole("admin"),
+  sendAdminMailTestController,
 );
 
 router.get(
