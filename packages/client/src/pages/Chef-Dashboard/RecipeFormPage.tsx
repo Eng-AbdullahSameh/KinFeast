@@ -41,7 +41,6 @@ import { useLanguage } from "../../hooks/useLanguage";
 import {
   AudioExtractionError,
   extractSpeechAudio,
-  preloadSpeechAudio,
   SPEECH_MIME,
 } from "../../features/recipe-import/extractAudio";
 import { mergeChunkRecipes } from "../../features/recipe-import/mergeChunks";
@@ -158,12 +157,6 @@ function RecipeFormPage() {
   const [importedSource, setImportedSource] = useState<
     "page" | "text" | "video" | null
   >(null);
-
-  // The extractor is a one-time download, so it starts with the page: the chef
-  // fills the form while it arrives, and the first video does not wait for it.
-  useEffect(() => {
-    preloadSpeechAudio();
-  }, []);
 
   useEffect(() => {
     window.scrollTo({ top: 0 });
@@ -575,6 +568,8 @@ function RecipeFormPage() {
 
     // The button answers the pick at once: reading the file's own metadata and
     // then its audio both take a moment, and an unchanged button reads as dead.
+    // This happens before the extractor starts, so the label is up even while
+    // the library is still downloading.
     setImportingKind("video");
     setPreparingAudio(true);
     setUploadProgress(null);
@@ -971,6 +966,7 @@ function RecipeFormPage() {
                 >
                   {t.importVideoLimits}
                 </p>
+
               </div>
 
               <div>

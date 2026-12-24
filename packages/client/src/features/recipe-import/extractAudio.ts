@@ -83,15 +83,11 @@ const loadFfmpeg = (): Promise<FfmpegLike> => {
   return loaded;
 };
 
-/**
- * Starts the extractor's download in the background, so the first import of a
- * video does not wait for it. The add-recipe page calls this when it opens: the
- * chef fills the form while the core arrives. A failure is ignored here, because
- * the import reports it properly if it happens again.
+/*
+ * The extractor is a one-time download of about 9MB, so a chef who only pastes
+ * text should never pay for it: it loads on the first video pick, not with the
+ * page.
  */
-export const preloadSpeechAudio = (): void => {
-  void loadFfmpeg().catch(() => undefined);
-};
 
 /**
  * Hands the core to the worker as a same-origin blob, which is how the library
