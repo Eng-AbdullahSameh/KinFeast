@@ -18,5 +18,20 @@ const token = firstValue(
   process.env.KV_REST_API_TOKEN,
 );
 
-/** Null when no Redis is configured, so every caller can fall back to memory. */
-export const redis = url && token ? new Redis({ url, token }) : null;
+/**
+ * Null when no Redis is configured, so every caller can fall back to memory.
+ * Retries stay short on purpose: the limiter runs on every API request, so a
+ * dead Redis must cost milliseconds, not seconds, before the in-memory count
+ * takes over.
+ */
+export const redis =
+  url && token
+    ? new Redis({
+        url,
+        token,
+        retry: {
+          retries: 1,
+          backoff: (retryCount) => Math.min(50 * 2 ** retryCount, 250),
+        },
+      })
+    : null;
