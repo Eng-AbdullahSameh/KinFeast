@@ -78,6 +78,24 @@ export const register = async (
       employer,
       country,
     });
+
+    // The confirmation mail goes out with the account itself, so nobody has to
+    // find a resend button before they can sign in. A mail failure never fails
+    // the signup: the login page can still send it again.
+    if (isMailConfigured()) {
+      try {
+        const token = await createAuthToken(user.id, "email_verification", 1440);
+        const link = `${getAppUrl()}/verify-email?token=${token}`;
+
+        await sendMail({
+          to: user.email,
+          ...verificationEmail(user.name, link),
+        });
+      } catch (error) {
+        console.error("Registration confirmation email error:", error);
+      }
+    }
+
     res.status(201).json({
       success: true,
       message: "Account created successfully.",
@@ -319,16 +337,49 @@ const mailNotConfigured = (res: Response): void => {
   });
 };
 
+const emailShell = (arabic: string, english: string) =>
+  `<div style="margin:0;padding:24px;background:#fafaf9;font-family:'Segoe UI',Tahoma,Arial,sans-serif;color:#1c1917;line-height:1.6">${arabic}<hr style="border:none;border-top:1px solid #e7e5e4;margin:24px 0" />${english}<p style="margin-top:24px;font-size:12px;color:#78716c">KinFeast &middot; Alexandria, Egypt</p></div>`;
+
 const resetEmail = (name: string, link: string) => ({
-  subject: "Reset your KinFeast password",
-  text: `Hello ${name},\n\nUse this link to choose a new password. It works once and expires in 15 minutes.\n\n${link}\n\nIf you did not ask for this, you can ignore this email.`,
-  html: `<p>Hello ${name},</p><p>Use the link below to choose a new password. It works once and expires in 15 minutes.</p><p><a href="${link}">Choose a new password</a></p><p>If you did not ask for this, you can ignore this email.</p>`,
+  subject: "KinFeast: اختر كلمة مرور جديدة | Choose a new password",
+  text: [
+    `مرحباً ${name}،`,
+    "",
+    "استخدم الرابط التالي لاختيار كلمة مرور جديدة. يعمل الرابط مرة واحدة وينتهي خلال 15 دقيقة.",
+    link,
+    "إذا لم تطلب هذا، يمكنك تجاهل هذه الرسالة.",
+    "",
+    `Hello ${name},`,
+    "",
+    "Use this link to choose a new password. It works once and expires in 15 minutes.",
+    link,
+    "If you did not ask for this, you can ignore this email.",
+  ].join("\n"),
+  html: emailShell(
+    `<div dir="rtl" style="text-align:right"><p>مرحباً ${name}،</p><p>استخدم الرابط التالي لاختيار كلمة مرور جديدة. يعمل الرابط مرة واحدة وينتهي خلال 15 دقيقة.</p><p><a href="${link}" style="color:#c2410c;font-weight:600">اختر كلمة مرور جديدة</a></p><p>إذا لم تطلب هذا، يمكنك تجاهل هذه الرسالة.</p></div>`,
+    `<div dir="ltr"><p>Hello ${name},</p><p>Use the link below to choose a new password. It works once and expires in 15 minutes.</p><p><a href="${link}" style="color:#c2410c;font-weight:600">Choose a new password</a></p><p>If you did not ask for this, you can ignore this email.</p></div>`,
+  ),
 });
 
 const verificationEmail = (name: string, link: string) => ({
-  subject: "Confirm your KinFeast email",
-  text: `Hello ${name},\n\nConfirm your email address to finish setting up your KinFeast account. The link expires in 24 hours.\n\n${link}\n\nIf you did not create an account, you can ignore this email.`,
-  html: `<p>Hello ${name},</p><p>Confirm your email address to finish setting up your KinFeast account. The link expires in 24 hours.</p><p><a href="${link}">Confirm my email</a></p><p>If you did not create an account, you can ignore this email.</p>`,
+  subject: "KinFeast: أكّد بريدك الإلكتروني | Confirm your email",
+  text: [
+    `مرحباً ${name}،`,
+    "",
+    "أكّد بريدك الإلكتروني لإكمال إعداد حسابك على KinFeast. ينتهي الرابط خلال 24 ساعة.",
+    link,
+    "إذا لم تنشئ حساباً، يمكنك تجاهل هذه الرسالة.",
+    "",
+    `Hello ${name},`,
+    "",
+    "Confirm your email address to finish setting up your KinFeast account. The link expires in 24 hours.",
+    link,
+    "If you did not create an account, you can ignore this email.",
+  ].join("\n"),
+  html: emailShell(
+    `<div dir="rtl" style="text-align:right"><p>مرحباً ${name}،</p><p>أكّد بريدك الإلكتروني لإكمال إعداد حسابك على KinFeast. ينتهي الرابط خلال 24 ساعة.</p><p><a href="${link}" style="color:#c2410c;font-weight:600">تأكيد بريدي الإلكتروني</a></p><p>إذا لم تنشئ حساباً، يمكنك تجاهل هذه الرسالة.</p></div>`,
+    `<div dir="ltr"><p>Hello ${name},</p><p>Confirm your email address to finish setting up your KinFeast account. The link expires in 24 hours.</p><p><a href="${link}" style="color:#c2410c;font-weight:600">Confirm my email</a></p><p>If you did not create an account, you can ignore this email.</p></div>`,
+  ),
 });
 
 export const forgotPassword = async (
