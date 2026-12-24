@@ -7,6 +7,7 @@ import {
   updateContactMessageStatus,
 } from "./contact.service.js";
 import type { CreateContactMessageInput } from "./contact.types.js";
+import { sharedLimit } from "../config/sharedLimit.js";
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -69,7 +70,15 @@ export const createContactMessageController = async (
   req: Request,
   res: Response,
 ): Promise<void> => {
-  if (isRateLimited(getClientKey(req))) {
+  const clientKey = getClientKey(req);
+  const shared = await sharedLimit(
+    "kinfeast:contact",
+    MAX_REQUESTS_PER_WINDOW,
+    WINDOW_MS / 1000,
+    clientKey,
+  );
+
+  if (shared === false || (shared === null && isRateLimited(clientKey))) {
     res.status(429).json({
       success: false,
       message: "Too many messages. Please try again later.",
