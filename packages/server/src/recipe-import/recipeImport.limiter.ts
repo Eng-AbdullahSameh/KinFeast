@@ -1,6 +1,7 @@
 import { Ratelimit } from "@upstash/ratelimit";
-import { Redis } from "@upstash/redis";
 import type { NextFunction, Request, Response } from "express";
+
+import { redis as sharedRedis } from "../config/redis.js";
 
 /**
  * One account may start six imports an hour. Each import costs a transcript read
@@ -15,11 +16,7 @@ import type { NextFunction, Request, Response } from "express";
 
 const WINDOW_MS = 60 * 60 * 1000;
 
-const redisUrl = process.env.UPSTASH_REDIS_REST_URL?.trim();
-const redisToken = process.env.UPSTASH_REDIS_REST_TOKEN?.trim();
-
-const redis =
-  redisUrl && redisToken ? new Redis({ url: redisUrl, token: redisToken }) : null;
+const redis = sharedRedis;
 
 const createLimiter = (
   name: string,
