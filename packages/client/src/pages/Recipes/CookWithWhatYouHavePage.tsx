@@ -1,9 +1,7 @@
 import {
   ArrowLeft,
   ArrowRight,
-  Check,
   ChefHat,
-  Clock,
   Filter,
   Flame,
   LoaderCircle,
@@ -21,16 +19,15 @@ import {
   getCuisines,
   type RecipeCategory,
   type Cuisine,
-  type IngredientSearchRecipe,
   type IngredientSearchResponse,
 } from "../../api/recipes.api";
 import { useDocumentTitle } from "../../hooks/useDocumentTitle";
 import { useLanguage } from "../../hooks/useLanguage";
 import { translations } from "../../i18n";
 import IngredientSearchFilters from "../../components/recipes/ingredient-search/IngredientSearchFilters";
+import RecipeCard from "../../components/recipes/RecipeCard";
 import { useIngredientSearchFilters } from "../../hooks/useIngredientSearchFilters";
 import type { IngredientSearchFilterLabels } from "../../types/ingredientSearchFilters.types";
-import { getCardImageSources } from "../../utils/cardImage";
 
 
 function CookWithWhatYouHavePage() {
@@ -204,18 +201,6 @@ function CookWithWhatYouHavePage() {
       cancelled = true;
     };
   }, [ingredients, t.error.description]);
-
-  const availableIngredients = [...new Set(ingredients)];
-
-  const getRecipeUrl = (recipe: IngredientSearchRecipe) => {
-    const params = new URLSearchParams();
-
-    availableIngredients.forEach((ingredient) => {
-      params.append("have", ingredient);
-    });
-
-    return `/recipes/${recipe.slug}?${params.toString()}`;
-  };
 
   return (
     <main
@@ -555,127 +540,22 @@ function CookWithWhatYouHavePage() {
               <div className="grid gap-6 sm:grid-cols-2 xl:grid-cols-3">
 
               {filteredRecipes.map((recipe) => (
-                <article
+                <RecipeCard
                   key={recipe.id}
-                  className="group flex h-full flex-col overflow-hidden rounded-[1.75rem] border border-stone-200 bg-white shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-xl hover:shadow-stone-900/10 dark:border-stone-800 dark:bg-stone-900 dark:hover:shadow-black/30"
-                >
-                  <Link
-                    to={getRecipeUrl(recipe)}
-                    className="relative block aspect-[5/3] overflow-hidden bg-stone-100 dark:bg-stone-800"
-                  >
-                    {recipe.recipe_image ? (
-                      <img
-                        src={getCardImageSources(recipe.recipe_image).src}
-            srcSet={getCardImageSources(recipe.recipe_image).srcSet}
-            sizes={getCardImageSources(recipe.recipe_image).sizes}
-            decoding="async"
-                        alt={recipe.title}
-                        loading="lazy"
-                        className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
-                      />
-                    ) : (
-                      <div className="flex h-full items-center justify-center text-stone-400">
-                        <Utensils size={42} />
-                      </div>
-                    )}
-
-                    <span className="absolute left-4 top-4 inline-flex items-center gap-1.5 rounded-full bg-white/95 px-3 py-1.5 text-xs font-bold text-emerald-700 shadow-sm dark:bg-stone-950/90 dark:text-emerald-300">
-                      <Check size={13} />
-                      {recipe.matched_ingredient_count}{" "}
-                      {recipe.matched_ingredient_count === 1
-                        ? t.results.ingredientMatch
-                        : t.results.ingredientMatches}
-                    </span>
-                  </Link>
-
-                  <div className="flex flex-1 flex-col p-5">
-                    <Link to={getRecipeUrl(recipe)}>
-                      <h3 className="text-xl font-bold text-stone-900 transition group-hover:text-orange-600 dark:text-white dark:group-hover:text-orange-400">
-                        {recipe.title}
-                      </h3>
-                    </Link>
-
-                    {recipe.description && (
-                      <p className="mt-2 line-clamp-2 text-sm leading-6 text-stone-600 dark:text-stone-400">
-                        {recipe.description}
-                      </p>
-                    )}
-
-                    <div className="mt-4 flex flex-wrap gap-3 text-xs font-medium text-stone-500 dark:text-stone-400">
-                      {recipe.cooking_time != null && (
-                        <span className="inline-flex items-center gap-1.5">
-                          <Clock size={14} />
-                          {t.results.cookingTime.replace(
-                            "{{time}}",
-                            String(recipe.cooking_time),
-                          )}
-                        </span>
-                      )}
-
-                      <span className="rounded-full bg-stone-100 px-2.5 py-1 dark:bg-stone-800">
-                        {recipe.difficulty}
-                      </span>
-
-                      <span className="rounded-full bg-orange-50 px-2.5 py-1 text-orange-700 dark:bg-orange-400/10 dark:text-orange-300">
-                        {recipe.missing_ingredient_count}{" "}
-                        {t.results.missing}
-                      </span>
-                    </div>
-
-                    <div className="mt-5">
-                      <p className="mb-2 text-xs font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">
-                        {t.results.youHave}
-                      </p>
-
-                      <div className="flex flex-wrap gap-2">
-                        {recipe.matched_ingredients.map((ingredient) => (
-                          <span
-                            key={ingredient.id}
-                            className="rounded-lg bg-emerald-50 px-2.5 py-1.5 text-xs font-semibold text-emerald-800 dark:bg-emerald-400/10 dark:text-emerald-300"
-                          >
-                            {ingredient.name}
-                          </span>
-                        ))}
-                      </div>
-                    </div>
-
-                    <div className="mt-4">
-                      <p className="mb-2 text-xs font-bold uppercase tracking-wider text-orange-700 dark:text-orange-400">
-                        {t.results.stillNeeded}
-                      </p>
-
-                      <div className="flex flex-wrap gap-2">
-                        {recipe.missing_ingredients.length > 0 ? (
-                          recipe.missing_ingredients.map((ingredient) => (
-                            <span
-                              key={ingredient.id}
-                              className="rounded-lg bg-orange-50 px-2.5 py-1.5 text-xs font-semibold text-orange-800 dark:bg-orange-400/10 dark:text-orange-300"
-                            >
-                              {ingredient.name}
-                            </span>
-                          ))
-                        ) : (
-                          <span className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-50 px-2.5 py-1.5 text-xs font-semibold text-emerald-800 dark:bg-emerald-400/10 dark:text-emerald-300">
-                            <Check size={13} />
-                            {t.results.everything}
-                          </span>
-                        )}
-                      </div>
-                    </div>
-
-                    <Link
-                      to={getRecipeUrl(recipe)}
-                      className="mt-6 inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-orange-500 to-amber-500 px-4 py-3 text-sm font-bold text-white shadow-md shadow-orange-500/20 transition hover:-translate-y-0.5 hover:shadow-lg"
-                    >
-                      {t.results.viewRecipe}
-                      {isArabic ? (
-                        <ArrowLeft size={16} />
-                      ) : (
-                        <ArrowRight size={16} />
-                      )}
-                    </Link>
-                  </div>
-                </article>
+                  recipe={recipe}
+                  ingredientMatch={{
+                    matchedCount: recipe.matched_ingredient_count,
+                    matched: recipe.matched_ingredients,
+                    missing: recipe.missing_ingredients,
+                    labels: {
+                      match: t.results.ingredientMatch,
+                      matches: t.results.ingredientMatches,
+                      youHave: t.results.youHave,
+                      stillNeeded: t.results.stillNeeded,
+                      everything: t.results.everything,
+                    },
+                  }}
+                />
               ))}
             </div>
             )}

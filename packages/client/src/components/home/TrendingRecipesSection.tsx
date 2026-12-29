@@ -1,4 +1,4 @@
-import { ArrowRight, Eye, Heart, RefreshCw, Star } from "lucide-react";
+import { ArrowRight, RefreshCw, Star } from "lucide-react";
 import { Link } from "react-router-dom";
 import { useCallback, useEffect, useState } from "react";
 
@@ -155,28 +155,17 @@ function TrendingRecipesSection() {
                 #{index + 1}
               </div>
 
-              <RecipeCard recipe={recipe} />
-
-              {/* Engagement */}
-              <div className="pointer-events-none absolute bottom-5 start-5 end-5 z-10 flex items-center gap-3 rounded-xl bg-white/90 px-3 py-2 text-[11px] font-medium text-stone-600 shadow-sm backdrop-blur-md dark:bg-stone-950/90 dark:text-stone-300">
-                <span className="flex items-center gap-1">
-                  <Eye size={13} />
-                  {formatNumber(recipe.view_count)}
-                </span>
-
-                <span className="flex items-center gap-1">
-                  <Heart size={13} />
-                  {formatNumber(recipe.like_count)}
-                </span>
-
-                <span className="ms-auto flex items-center gap-1 text-orange-600 dark:text-orange-400">
-                  <Star size={13} className="fill-current" />
-
-                  {recipe.average_rating > 0
-                    ? Number(recipe.average_rating).toFixed(1)
-                    : "—"}
-                </span>
-              </div>
+              <RecipeCard
+                recipe={recipe}
+                engagement={{
+                  views: formatNumber(recipe.view_count),
+                  likes: formatNumber(recipe.like_count),
+                  rating:
+                    recipe.average_rating > 0
+                      ? Number(recipe.average_rating).toFixed(1)
+                      : null,
+                }}
+              />
             </div>
           ))}
         </div>

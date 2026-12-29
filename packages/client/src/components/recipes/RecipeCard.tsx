@@ -1,4 +1,4 @@
-import { ArrowUpRight, Heart, Utensils } from "lucide-react";
+import { ArrowUpRight, Check, Eye, Heart, Star, Utensils } from "lucide-react";
 import { Link } from "react-router-dom";
 import { useEffect, useState } from "react";
 
@@ -15,8 +15,52 @@ import { useAuth } from "../../hooks/useAuth";
 import { getRecipeCategoryName } from "../../utils/recipeCategoryTranslations";
 import { getCardImageSources } from "../../utils/cardImage";
 
+/**
+ * The fields the card actually renders. Every recipe shape on the site
+ * (Recipe, TrendingRecipe, IngredientSearchRecipe, ChefRecipe) has them, so
+ * each page can pass its own object without casting.
+ */
+export interface RecipeCardData {
+  id: number | string;
+  slug: string;
+  title: string;
+  description: string | null;
+  difficulty: Recipe["difficulty"];
+  cooking_time: number | null;
+  recipe_image: string | null;
+  author_name: string;
+  category_name: string | null;
+  cuisine_name: string | null;
+}
+
+/**
+ * Ingredient-match extras. Only /cook-with-what-you-have passes these; they
+ * sit on top of the shared card instead of replacing it with a lookalike.
+ */
+export interface RecipeCardIngredientMatch {
+  matchedCount: number;
+  matched: { id: number | string; name: string }[];
+  missing: { id: number | string; name: string }[];
+  labels: {
+    match: string;
+    matches: string;
+    youHave: string;
+    stillNeeded: string;
+    everything: string;
+  };
+}
+
+/** Pre-formatted engagement numbers; /trending and the home strip pass these. */
+export interface RecipeCardEngagement {
+  views: string;
+  likes: string;
+  rating: string | null;
+}
+
 interface RecipeCardProps {
-  recipe: Recipe;
+  recipe: RecipeCardData;
+  ingredientMatch?: RecipeCardIngredientMatch;
+  engagement?: RecipeCardEngagement;
 }
 
 /** Difficulty is shown as a 3-step meter instead of a traffic-light badge. */
@@ -38,7 +82,11 @@ const DIFFICULTY_METER_COLORS: Record<number, string> = {
   3: "bg-red-600 dark:bg-red-600",
 };
 
-function RecipeCard({ recipe }: RecipeCardProps) {
+function RecipeCard({
+  recipe,
+  ingredientMatch,
+  engagement,
+}: RecipeCardProps) {
   const { language } = useLanguage();
   const { user } = useAuth();
 
@@ -133,6 +181,17 @@ function RecipeCard({ recipe }: RecipeCardProps) {
         {/* Legibility for the chips */}
         <div className="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-black/45 to-transparent" />
 
+        {/* Ingredient matches (only on /cook-with-what-you-have) */}
+        {ingredientMatch && (
+          <span className="absolute start-3 top-3 inline-flex items-center gap-1.5 rounded-full bg-white/95 px-3 py-1.5 text-xs font-bold text-emerald-700 shadow-sm backdrop-blur-md dark:bg-stone-950/90 dark:text-emerald-300">
+            <Check size={13} aria-hidden="true" />
+            {ingredientMatch.matchedCount}{" "}
+            {ingredientMatch.matchedCount === 1
+              ? ingredientMatch.labels.match
+              : ingredientMatch.labels.matches}
+          </span>
+        )}
+
         {/* Category */}
         {recipe.category_name && (
           <span className="absolute bottom-3 start-3 inline-block max-w-[65%] truncate rounded-full bg-stone-950/80 px-3 py-1 text-xs font-medium text-white backdrop-blur-md">
@@ -207,10 +266,82 @@ function RecipeCard({ recipe }: RecipeCardProps) {
           {recipe.description || t.card.noDescription}
         </p>
 
-        {/* Nutrition-label style facts: heavy rule on top, hairlines between */}
-        <dl className="mt-5 grid grid-cols-[auto_auto_1fr] border-t-[3px] border-stone-900 pt-3 dark:border-stone-100">
+        {/* YOU HAVE / STILL NEEDED (only on /cook-with-what-you-have) */}
+        {ingredientMatch && (
+          <div className="mt-4 space-y-3">
+            <div>
+              <p className="mb-1.5 text-[11px] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">
+                {ingredientMatch.labels.youHave}
+              </p>
+
+              <div className="flex flex-wrap gap-1.5">
+                {ingredientMatch.matched.map((ingredient) => (
+                  <span
+                    key={ingredient.id}
+                    className="rounded-lg bg-emerald-50 px-2.5 py-1.5 text-xs font-semibold text-emerald-800 dark:bg-emerald-400/10 dark:text-emerald-300"
+                  >
+                    {ingredient.name}
+                  </span>
+                ))}
+              </div>
+            </div>
+
+            <div>
+              <p className="mb-1.5 text-[11px] font-bold uppercase tracking-wider text-orange-700 dark:text-orange-400">
+                {ingredientMatch.labels.stillNeeded}
+              </p>
+
+              <div className="flex flex-wrap gap-1.5">
+                {ingredientMatch.missing.length > 0 ? (
+                  ingredientMatch.missing.map((ingredient) => (
+                    <span
+                      key={ingredient.id}
+                      className="rounded-lg bg-orange-50 px-2.5 py-1.5 text-xs font-semibold text-orange-800 dark:bg-orange-400/10 dark:text-orange-300"
+                    >
+                      {ingredient.name}
+                    </span>
+                  ))
+                ) : (
+                  <span className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-50 px-2.5 py-1.5 text-xs font-semibold text-emerald-800 dark:bg-emerald-400/10 dark:text-emerald-300">
+                    <Check size={13} aria-hidden="true" />
+                    {ingredientMatch.labels.everything}
+                  </span>
+                )}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Engagement: view / like / rating, in the card flow so it never
+            covers the time, difficulty and cuisine below it */}
+        {engagement && (
+          <div className="mt-4 flex items-center gap-3 rounded-xl bg-stone-50 px-3 py-2 text-[11px] font-medium text-stone-600 dark:bg-stone-800/60 dark:text-stone-300">
+            <span className="flex items-center gap-1">
+              <Eye size={13} aria-hidden="true" />
+              {engagement.views}
+            </span>
+
+            <span className="flex items-center gap-1">
+              <Heart size={13} aria-hidden="true" />
+              {engagement.likes}
+            </span>
+
+            {engagement.rating && (
+              <span className="ms-auto flex items-center gap-1 text-orange-600 dark:text-orange-400">
+                <Star size={13} className="fill-current" aria-hidden="true" />
+                {engagement.rating}
+              </span>
+            )}
+          </div>
+        )}
+
+        {/* Nutrition-label style facts: heavy rule on top, hairlines between.
+            Flex instead of a fixed grid so the cuisine name always has room:
+            when it does not fit beside the time and difficulty it drops to its
+            own line at the end of the strip instead of being cut to "Amer…". */}
+        <dl className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2 border-t-[3px] border-stone-900 pt-3 dark:border-stone-100">
           {/* Time */}
-          <div className="pe-4">
+          <div>
             <dt className="sr-only">Cook time</dt>
             <dd className="flex items-baseline gap-1 font-serif text-3xl font-semibold tabular-nums leading-none text-stone-900 dark:text-stone-50">
               {recipe.cooking_time !== null ? recipe.cooking_time : "–"}
@@ -245,15 +376,15 @@ function RecipeCard({ recipe }: RecipeCardProps) {
             </dd>
           </div>
 
-          {/* Cuisine */}
-          <div className="flex min-w-0 items-center justify-end border-s border-stone-200 ps-4 dark:border-stone-700">
-            <dt className="sr-only">Cuisine</dt>
-            {recipe.cuisine_name && (
-              <dd className="truncate text-sm font-semibold text-emerald-800 dark:text-emerald-300">
+          {/* Cuisine: full name, never truncated */}
+          {recipe.cuisine_name && (
+            <div className="ms-auto flex min-w-0 max-w-full items-center">
+              <dt className="sr-only">Cuisine</dt>
+              <dd className="text-end text-sm font-semibold leading-snug text-emerald-800 dark:text-emerald-300">
                 {recipe.cuisine_name}
               </dd>
-            )}
-          </div>
+            </div>
+          )}
         </dl>
       </div>
     </article>
