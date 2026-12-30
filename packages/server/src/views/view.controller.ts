@@ -6,20 +6,18 @@ import {
   recordRecipeView,
 } from "./view.service.js";
 import { resolveViewerCountry } from "../lib/country.js";
+
+const UUID_PATTERN =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
 export const recordRecipeViewController = async (
   req: AuthenticatedRequest,
   res: Response,
 ): Promise<void> => {
   try {
-    if (!req.user) {
-      res.status(401).json({
-        success: false,
-        message: "Authentication required.",
-      });
-      return;
-    }
     const recipeId =
       typeof req.params.id === "string" ? req.params.id : undefined;
+
     if (!recipeId) {
       res.status(400).json({
         success: false,
@@ -27,7 +25,9 @@ export const recordRecipeViewController = async (
       });
       return;
     }
+
     const recipe = await getRecipeForView(recipeId);
+
     if (!recipe) {
       res.status(404).json({
         success: false,
@@ -35,8 +35,28 @@ export const recordRecipeViewController = async (
       });
       return;
     }
-    const country = await resolveViewerCountry(req, req.user.userId);
-    const view = await recordRecipeView(req.user.userId, recipeId, country);
+
+    const userId = req.user?.userId ?? null;
+    const visitorKeyHeader = req.headers["x-visitor-key"];
+    const visitorKey =
+      typeof visitorKeyHeader === "string" ? visitorKeyHeader.trim() : null;
+
+    if (!userId && (!visitorKey || !UUID_PATTERN.test(visitorKey))) {
+      res.status(400).json({
+        success: false,
+        message: "A valid visitor key is required.",
+      });
+      return;
+    }
+
+    const country = await resolveViewerCountry(req, userId);
+    const view = await recordRecipeView(
+      userId,
+      userId ? null : visitorKey,
+      recipeId,
+      country,
+    );
+
     if (!view) {
       res.status(200).json({
         success: true,
@@ -45,6 +65,7 @@ export const recordRecipeViewController = async (
       });
       return;
     }
+
     res.status(201).json({
       success: true,
       message: "Recipe view recorded successfully.",
@@ -59,6 +80,7 @@ export const recordRecipeViewController = async (
     });
   }
 };
+
 export const getRecipeViewCountController = async (
   req: Request,
   res: Response,
@@ -66,6 +88,7 @@ export const getRecipeViewCountController = async (
   try {
     const recipeId =
       typeof req.params.id === "string" ? req.params.id : undefined;
+
     if (!recipeId) {
       res.status(400).json({
         success: false,
@@ -73,7 +96,9 @@ export const getRecipeViewCountController = async (
       });
       return;
     }
+
     const recipe = await getRecipeForView(recipeId);
+
     if (!recipe) {
       res.status(404).json({
         success: false,
@@ -81,7 +106,9 @@ export const getRecipeViewCountController = async (
       });
       return;
     }
+
     const viewCount = await getRecipeViewCount(recipeId);
+
     res.status(200).json({
       success: true,
       view_count: viewCount,

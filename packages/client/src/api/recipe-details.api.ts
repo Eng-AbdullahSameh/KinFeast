@@ -300,11 +300,35 @@ export async function getRecipeViewCount(
   return response.data.view_count;
 }
 
+const VISITOR_KEY_STORAGE_KEY = "kinfeast_visitor_key";
+
+function getAnonymousVisitorKey(): string {
+  try {
+    const existingKey = localStorage.getItem(VISITOR_KEY_STORAGE_KEY);
+
+    if (existingKey) return existingKey;
+
+    const newKey = crypto.randomUUID();
+    localStorage.setItem(VISITOR_KEY_STORAGE_KEY, newKey);
+    return newKey;
+  } catch {
+    // If storage is unavailable, this visit can still be recorded, but
+    // deduplication will only last for the current page lifetime.
+    return crypto.randomUUID();
+  }
+}
+
 export async function recordRecipeView(
   recipeId: number | string,
 ): Promise<void> {
   const response = await apiClient.post<ViewMutationResponse>(
     `/recipes/${recipeId}/views`,
+    undefined,
+    {
+      headers: {
+        "X-Visitor-Key": getAnonymousVisitorKey(),
+      },
+    },
   );
 
   if (!response.data.success) {

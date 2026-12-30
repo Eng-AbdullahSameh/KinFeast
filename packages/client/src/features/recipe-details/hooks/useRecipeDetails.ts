@@ -187,17 +187,19 @@ export function useRecipeDetails({
               : false,
         }));
 
-        // Record the view separately.
-        recordRecipeView(recipeData.id)
-          .then(() => getRecipeViewCount(recipeData.id))
-          .then((count) => {
-            setState((s) => ({
-              ...s,
-              viewCount: count,
-            }));
-          })
-          .catch(() => {});
       }
+
+      // Record views for both signed-in users and anonymous visitors.
+      // The backend deduplicates by account ID or the persisted visitor key.
+      recordRecipeView(recipeData.id)
+        .then(() => getRecipeViewCount(recipeData.id))
+        .then((count) => {
+          setState((s) => ({
+            ...s,
+            viewCount: count,
+          }));
+        })
+        .catch(() => {});
     } catch (err) {
       console.error("Recipe details loading error:", err);
 

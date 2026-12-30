@@ -1,17 +1,21 @@
 import { Router } from "express";
-import { authenticateToken } from "../auth/auth.middleware.js";
 import {
   getRecipeViewCountController,
   recordRecipeViewController,
 } from "./view.controller.js";
+
 const router = Router();
+
+// Viewing a published recipe is public. The controller records either the
+// authenticated account or an anonymous visitor key.
 router.post(
   "/recipes/:id/views",
-  authenticateToken,
   recordRecipeViewController,
 );
+
 router.get(
   "/recipes/:id/views/count",
   getRecipeViewCountController,
 );
+
 export default router;
