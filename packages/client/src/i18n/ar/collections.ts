@@ -1,3 +1,4 @@
+import { formatCount } from "../../utils/formatCount";
 export const collections = {
   docTitle: "المجموعات",
   badge: "كتب وصفاتك",
@@ -20,7 +21,7 @@ export const collections = {
   emptyTitle: "لا توجد مجموعات بعد",
   emptyBody: "أنشئ مجموعة، ثم احفظ فيها الوصفات من أي صفحة وصفة.",
   recipesCount: (count: number) =>
-    count === 1 ? "وصفة واحدة" : `${count} وصفات`,
+    count === 1 ? "وصفة واحدة" : `${formatCount(count)} وصفات`,
   privateBadge: "خاصة",
   publicBadge: "مشتركة",
   open: "فتح",

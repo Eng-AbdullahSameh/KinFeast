@@ -17,6 +17,7 @@ import {
   type AdminModerationRecipe,
 } from "../../api/admin.api";
 import { useDocumentTitle } from "../../hooks/useDocumentTitle";
+import { formatCount } from "../../utils/formatCount";
 
 const PAGE_SIZE = 12;
 
@@ -150,7 +151,7 @@ export default function AdminModerationPage() {
               </p>
             </div>
             <div className="rounded-2xl border border-amber-200 bg-amber-50 px-4 py-2.5 text-sm font-semibold text-amber-700 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-300">
-              {total} pending {total === 1 ? "recipe" : "recipes"}
+              {formatCount(total)} pending {total === 1 ? "recipe" : "recipes"}
             </div>
           </div>
         </section>

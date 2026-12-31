@@ -31,6 +31,7 @@ import type {
   RecipeFiltersState,
 } from "./../../types/recipes.types.ts";
 import { getRecipeCategoryName } from "../../utils/recipeCategoryTranslations";
+import { formatCount } from "../../utils/formatCount";
 
 const RECIPES_PER_PAGE = 12;
 
@@ -219,13 +220,13 @@ function RecipesPage() {
 
   const resultCountLabel = isLoading
     ? t.loading.title
-    : `${totalRecipes} ${
+    : `${formatCount(totalRecipes)} ${
         totalRecipes === 1 ? t.results.recipe : t.results.recipes
       }`;
 
   const resultCountLabelWithFound = isLoading
     ? t.loading.title
-    : `${totalRecipes} ${
+    : `${formatCount(totalRecipes)} ${
         totalRecipes === 1 ? t.results.recipe : t.results.recipes
       } ${t.results.found}`;
 

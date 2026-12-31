@@ -10,6 +10,7 @@ import {
 } from "../../api/apiKeys.api";
 import { useLanguage } from "../../hooks/useLanguage";
 import { translations } from "../../i18n";
+import { formatCount } from "../../utils/formatCount";
 
 const formatDate = (value: string | null, language: string): string => {
   if (!value) return "";
@@ -312,7 +313,7 @@ function ApiKeysPanel() {
                     <div className="flex items-center justify-between text-xs font-semibold text-stone-600 dark:text-stone-400">
                       <span>{t.usageColumn}</span>
                       <span>
-                        {key.used_today} / {key.daily_limit}
+                        {formatCount(key.used_today)} / {formatCount(key.daily_limit)}
                       </span>
                     </div>
 

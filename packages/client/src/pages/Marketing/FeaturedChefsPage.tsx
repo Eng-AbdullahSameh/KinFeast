@@ -6,6 +6,7 @@ import { getFeaturedChefs, type FeaturedChef } from "../../api/chefs.api";
 import { useDocumentTitle } from "../../hooks/useDocumentTitle";
 import { useLanguage } from "../../hooks/useLanguage";
 import { getAvatarImageSrc } from "../../utils/cardImage";
+import { formatCount } from "../../utils/formatCount";
 
 export default function FeaturedChefsPage() {
   const { language } = useLanguage();
@@ -108,7 +109,7 @@ export default function FeaturedChefsPage() {
                   </span>
                   <span className="inline-flex items-center gap-1">
                     <Utensils size={14} aria-hidden="true" />
-                    {chef.published_count}
+                    {formatCount(chef.published_count)}
                   </span>
                 </div>
               </Link>

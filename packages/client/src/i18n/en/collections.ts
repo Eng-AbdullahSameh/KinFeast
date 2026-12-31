@@ -1,3 +1,4 @@
+import { formatCount } from "../../utils/formatCount";
 export const collections = {
   docTitle: "Collections",
   badge: "Your cookbooks",
@@ -19,7 +20,7 @@ export const collections = {
   retry: "Try again",
   emptyTitle: "No collections yet",
   emptyBody: "Create a collection, then save recipes into it from any recipe page.",
-  recipesCount: (count: number) => (count === 1 ? "1 recipe" : `${count} recipes`),
+  recipesCount: (count: number) => (count === 1 ? "1 recipe" : `${formatCount(count)} recipes`),
   privateBadge: "Private",
   publicBadge: "Shared",
   open: "Open",

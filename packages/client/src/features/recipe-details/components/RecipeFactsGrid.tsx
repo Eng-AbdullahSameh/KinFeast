@@ -2,6 +2,7 @@ import { Clock3, Eye, Heart, Users } from "lucide-react";
 import { DIFFICULTY_COLORS, DIFFICULTY_LEVEL } from "../constants";
 import { Stat } from "../../../components/ui/Stat";
 import type { Recipe } from "../../../api/recipes.api";
+import { formatCount } from "../../../utils/formatCount";
 
 interface RecipeFactsGridProps {
   recipe: Recipe;
@@ -73,7 +74,7 @@ export function RecipeFactsGrid({
       <div className="border-e border-stone-200 print:hidden dark:border-stone-800">
         <Stat
           icon={<Heart size={18} className="text-rose-500" />}
-          value={likeCount}
+          value={formatCount(likeCount)}
           label={labels.likes}
         />
       </div>
@@ -86,7 +87,7 @@ export function RecipeFactsGrid({
             className="text-emerald-600 dark:text-emerald-400"
           />
         }
-        value={viewCount}
+        value={formatCount(viewCount)}
         label={labels.views}
       />
       </div>

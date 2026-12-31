@@ -20,8 +20,7 @@ import { countryName } from "../../data/countries";
 import { useDocumentTitle } from "../../hooks/useDocumentTitle";
 import { useLanguage } from "../../hooks/useLanguage";
 import { translations } from "../../i18n";
-
-const numberFormat = new Intl.NumberFormat("en");
+import { formatCount } from "../../utils/formatCount";
 
 const shortDay = (day: string, language: string) => {
   const date = new Date(`${day}T00:00:00`);
@@ -56,7 +55,7 @@ function BarSeries({
         <p className="text-xs text-stone-500 dark:text-stone-400">
           {last30DaysLabel.replace(
             "{count}",
-            numberFormat.format(
+            formatCount(
               points.reduce((total, point) => total + point.total, 0),
             ),
           )}
@@ -129,7 +128,7 @@ function ChefAnalyticsPage() {
       value: totals?.profile_views ?? 0,
       hint: t.stats.profileViews30d.replace(
         "{count}",
-        numberFormat.format(totals?.profile_views_30d ?? 0),
+        formatCount(totals?.profile_views_30d ?? 0),
       ),
       icon: Eye,
     },
@@ -228,7 +227,7 @@ function ChefAnalyticsPage() {
                   </div>
 
                   <p className="mt-3 text-3xl font-bold text-stone-950 dark:text-white">
-                    {typeof value === "number" ? numberFormat.format(value) : value}
+                    {typeof value === "number" ? formatCount(value) : value}
                   </p>
 
                   <p className="mt-1 text-xs text-stone-500 dark:text-stone-400">
@@ -284,7 +283,7 @@ function ChefAnalyticsPage() {
                             {category.name}
                           </span>
                           <span className="text-xs text-stone-500 dark:text-stone-400">
-                            {numberFormat.format(category.recipes)}{" "}
+                            {formatCount(category.recipes)}{" "}
                             {category.recipes === 1 ||
                             (language === "ar" && category.recipes === 0)
                               ? t.categories.recipe
@@ -295,11 +294,11 @@ function ChefAnalyticsPage() {
                         <span className="flex shrink-0 items-center gap-3 text-xs text-stone-500 dark:text-stone-400">
                           <span className="inline-flex items-center gap-1">
                             <Eye size={13} />
-                            {numberFormat.format(category.views)}
+                            {formatCount(category.views)}
                           </span>
                           <span className="inline-flex items-center gap-1">
                             <Heart size={13} />
-                            {numberFormat.format(category.likes)}
+                            {formatCount(category.likes)}
                           </span>
                         </span>
                       </li>
@@ -337,7 +336,7 @@ function ChefAnalyticsPage() {
                               {countryName(row.country, language)}
                             </span>
                             <span className="tabular-nums text-stone-500 dark:text-stone-400">
-                              {numberFormat.format(row.views)}
+                              {formatCount(row.views)}
                             </span>
                           </div>
 
@@ -365,11 +364,11 @@ function ChefAnalyticsPage() {
                   {t.recipes.counts
                     .replace(
                       "{published}",
-                      numberFormat.format(totals?.recipes_published ?? 0),
+                      formatCount(totals?.recipes_published ?? 0),
                     )
                     .replace(
                       "{pending}",
-                      numberFormat.format(totals?.recipes_pending ?? 0),
+                      formatCount(totals?.recipes_pending ?? 0),
                     )}
                 </span>
               </div>
@@ -426,13 +425,13 @@ function ChefAnalyticsPage() {
                                 : recipe.status}
                           </td>
                           <td className="py-3 text-right tabular-nums text-stone-700 dark:text-stone-300">
-                            {numberFormat.format(recipe.views)}
+                            {formatCount(recipe.views)}
                           </td>
                           <td className="py-3 text-right tabular-nums text-stone-700 dark:text-stone-300">
-                            {numberFormat.format(recipe.likes)}
+                            {formatCount(recipe.likes)}
                           </td>
                           <td className="py-3 text-right tabular-nums text-stone-700 dark:text-stone-300">
-                            {numberFormat.format(recipe.reviews)}
+                            {formatCount(recipe.reviews)}
                           </td>
                           <td className="py-3 text-right tabular-nums text-stone-700 dark:text-stone-300">
                             {recipe.average_rating ?? "—"}
@@ -443,7 +442,7 @@ function ChefAnalyticsPage() {
                               : recipe.countries
                                   .map(
                                     (entry) =>
-                                      `${countryName(entry.country, language)} ${numberFormat.format(entry.views)}`,
+                                      `${countryName(entry.country, language)} ${formatCount(entry.views)}`,
                                   )
                                   .join(" · ")}
                           </td>

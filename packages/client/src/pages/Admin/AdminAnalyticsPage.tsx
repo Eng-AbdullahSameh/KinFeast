@@ -28,8 +28,9 @@ import { useCallback, useEffect, useState } from "react";
 import { getAdminAnalytics, type AdminAnalytics } from "../../api/admin.api";
 import { Link } from "react-router-dom";
 import { useDocumentTitle } from "../../hooks/useDocumentTitle";
+import { formatCount } from "../../utils/formatCount";
 
-const num = (n: number) => n.toLocaleString();
+const num = (n: number) => formatCount(n);
 
 function formatActivityDate(date: string) {
   return new Intl.DateTimeFormat(undefined, {
@@ -377,6 +378,7 @@ function AdminAnalyticsPage() {
 
                         <YAxis
                           allowDecimals={false}
+                          tickFormatter={num}
                           tickLine={false}
                           axisLine={false}
                           tick={{
@@ -470,6 +472,7 @@ function AdminAnalyticsPage() {
                         <YAxis
                           type="number"
                           allowDecimals={false}
+                          tickFormatter={num}
                           axisLine={false}
                           tickLine={false}
                           tick={{
@@ -617,7 +620,7 @@ function AdminAnalyticsPage() {
 
                               <div className="flex shrink-0 items-baseline gap-2">
                                 <span className="text-[11px] font-medium tabular-nums text-stone-400 dark:text-stone-500">
-                                  {category.count}
+                                  {num(category.count)}
                                 </span>
 
                                 <span className="w-12 text-right text-[13px] font-bold tabular-nums text-stone-900 dark:text-white">
@@ -883,7 +886,7 @@ function AdminAnalyticsPage() {
                           </p>
 
                           <p className="mt-1 text-xs text-stone-500 dark:text-stone-400">
-                            {c.published_count} published · {c.follower_count} followers
+                            {num(c.published_count)} published · {num(c.follower_count)} followers
                           </p>
                         </div>
 

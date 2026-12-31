@@ -11,6 +11,7 @@ import RecipeCardSkeleton from "../../components/recipes/RecipeCardSkeleton";
 import { useDocumentTitle } from "../../hooks/useDocumentTitle";
 import { useLanguage } from "../../hooks/useLanguage";
 import { translations } from "../../i18n";
+import { formatCount } from "../../utils/formatCount";
 
 const TRENDING_LIMIT = 12;
 
@@ -59,13 +60,6 @@ function TrendingPage() {
       behavior: "smooth",
     });
   }, []);
-
-  const formatNumber = (value: number) => {
-    return new Intl.NumberFormat(language === "ar" ? "ar-EG" : "en-US", {
-      notation: "compact",
-      maximumFractionDigits: 1,
-    }).format(value);
-  };
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-stone-50 via-orange-50/20 to-stone-50 dark:from-stone-950 dark:via-stone-900 dark:to-stone-950">
@@ -186,7 +180,7 @@ function TrendingPage() {
             <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
               <div>
                 <p className="text-sm font-semibold uppercase tracking-[0.15em] text-orange-500">
-                  {recipes.length} {t.title}
+                  {formatCount(recipes.length)} {t.title}
                 </p>
 
                 <p className="mt-2 text-sm text-stone-500 dark:text-stone-400">
@@ -226,8 +220,8 @@ function TrendingPage() {
                   <RecipeCard
                     recipe={recipe}
                     engagement={{
-                      views: formatNumber(recipe.view_count),
-                      likes: formatNumber(recipe.like_count),
+                      views: formatCount(recipe.view_count),
+                      likes: formatCount(recipe.like_count),
                       rating:
                         recipe.average_rating > 0
                           ? Number(recipe.average_rating).toFixed(1)

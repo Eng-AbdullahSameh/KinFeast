@@ -23,6 +23,7 @@ import { useDocumentTitle } from "../../hooks/useDocumentTitle";
 import { useLanguage } from "../../hooks/useLanguage";
 import { translations } from "../../i18n";
 import { getAvatarImageSrc } from "../../utils/cardImage";
+import { formatCount } from "../../utils/formatCount";
 
 type TabKey = "favorites" | "reviews" | "following" | "applications";
 
@@ -230,7 +231,7 @@ function UserDashboardPage() {
                       : "bg-stone-100 text-stone-600 dark:bg-stone-800 dark:text-stone-300"
                   }`}
                 >
-                  {item.count}
+                  {formatCount(item.count)}
                 </span>
               </button>
             );
@@ -490,7 +491,7 @@ function UserDashboardPage() {
                         </p>
 
                         <p className="text-xs text-stone-500 dark:text-stone-400">
-                          {chef.recipe_count} {t.recipesLabel}
+                          {formatCount(chef.recipe_count)} {t.recipesLabel}
                         </p>
                       </div>
                     </div>

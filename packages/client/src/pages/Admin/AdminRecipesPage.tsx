@@ -14,6 +14,7 @@ import {
   type AdminRecipeFilter,
 } from "../../api/admin.api";
 import { useDocumentTitle } from "../../hooks/useDocumentTitle";
+import { formatCount } from "../../utils/formatCount";
 
 const PAGE_SIZE = 12;
 
@@ -201,7 +202,7 @@ export default function AdminRecipesPage() {
             </div>
 
             <div className="text-sm font-medium text-stone-500 dark:text-stone-400">
-              {total} {total === 1 ? "recipe" : "recipes"}
+              {formatCount(total)} {total === 1 ? "recipe" : "recipes"}
             </div>
           </div>
         </section>

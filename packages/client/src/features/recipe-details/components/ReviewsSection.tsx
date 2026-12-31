@@ -10,6 +10,7 @@ import {
   type RecipeReview,
   type ReviewReportReason,
 } from "../../../api/recipe-details.api";
+import { formatCount } from "../../../utils/formatCount";
 
 interface ReviewsSectionProps {
   reviews: RecipeReview[];
@@ -88,7 +89,7 @@ export function ReviewsSection({
           </div>
 
           <p className="mt-4 text-sm text-emerald-800 dark:text-emerald-200">
-            {reviews.length}{" "}
+            {formatCount(reviews.length)}{" "}
             {reviews.length === 1 ? "review" : "reviews"}
           </p>
         </Card>

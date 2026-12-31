@@ -28,6 +28,7 @@ import IngredientSearchFilters from "../../components/recipes/ingredient-search/
 import RecipeCard from "../../components/recipes/RecipeCard";
 import { useIngredientSearchFilters } from "../../hooks/useIngredientSearchFilters";
 import type { IngredientSearchFilterLabels } from "../../types/ingredientSearchFilters.types";
+import { formatCount } from "../../utils/formatCount";
 
 
 function CookWithWhatYouHavePage() {
@@ -480,7 +481,7 @@ function CookWithWhatYouHavePage() {
 
               <div className="inline-flex w-fit items-center gap-2 rounded-2xl border border-stone-200 bg-white px-4 py-3 text-sm font-bold text-stone-700 dark:border-stone-800 dark:bg-stone-900 dark:text-stone-200">
                 <ChefHat size={18} className="text-orange-500" />
-                {filteredRecipes.length}{" "}
+                {formatCount(filteredRecipes.length)}{" "}
                 {result?.recipes.length === 1
                   ? t.results.recipe
                   : t.results.recipes}

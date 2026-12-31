@@ -44,6 +44,7 @@ import { useLanguage } from "../../hooks/useLanguage";
 import { translations } from "../../i18n";
 import ChefNotFoundPage from "./ChefNotFoundPage";
 import { getCardImageSources } from "../../utils/cardImage";
+import { formatCount } from "../../utils/formatCount";
 
 function ChefDetailsPage() {
   useEffect(() => {
@@ -614,7 +615,7 @@ function ChefDetailsPage() {
                       <span className="text-xs font-semibold">{t.recipes}</span>
                     </div>
                     <p className="mt-2 text-2xl font-black text-stone-950 dark:text-white">
-                      {formatNumber(chef.published_count ?? recipes.length)}
+                      {formatCount(chef.published_count ?? recipes.length)}
                     </p>
                   </div>
                   <div className="rounded-2xl bg-stone-50 p-3 dark:bg-stone-800/70">
@@ -623,7 +624,7 @@ function ChefDetailsPage() {
                       <span className="text-xs font-semibold">{t.followers}</span>
                     </div>
                     <p className="mt-2 text-2xl font-black text-stone-950 dark:text-white">
-                      {formatNumber(chef.follower_count)}
+                      {formatCount(chef.follower_count)}
                     </p>
                   </div>
                 </div>
@@ -854,7 +855,7 @@ function ChefDetailsPage() {
             </div>
             <span className="inline-flex w-fit items-center gap-2 rounded-full bg-white px-4 py-2 text-sm font-bold text-stone-700 ring-1 ring-stone-200 dark:bg-stone-900 dark:text-stone-200 dark:ring-stone-800">
               <Utensils size={16} className="text-orange-500" aria-hidden="true" />
-              {formatNumber(recipes.length)} {t.recipeCountLabel}
+              {formatCount(recipes.length)} {t.recipeCountLabel}
             </span>
           </div>
 

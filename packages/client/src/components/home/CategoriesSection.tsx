@@ -23,6 +23,7 @@ import {
 } from "../../utils/recipesFiltersStorage";
 import { getRecipeCategoryName } from "../../utils/recipeCategoryTranslations";
 import { getCardImageSources } from "../../utils/cardImage";
+import { formatCount } from "../../utils/formatCount";
 
 const FALLBACK_IMAGE =
   "https://images.unsplash.com/photo-1547592180-85f173990554?w=900&h=700&fit=crop";
@@ -82,10 +83,8 @@ function CategoriesSection() {
     navigate("/categories");
   };
 
-  const formatCount = (count: number) => {
-    const formatted = new Intl.NumberFormat(
-      language === "ar" ? "ar" : "en",
-    ).format(count);
+  const formatRecipeCount = (count: number) => {
+    const formatted = formatCount(count);
 
     const label =
       count === 1
@@ -211,7 +210,7 @@ function CategoriesSection() {
                 <div className="absolute inset-x-0 top-0 flex items-center justify-between gap-3 p-5">
                   <span className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-black/30 px-3 py-1.5 text-xs font-semibold text-white backdrop-blur">
                     <ChefHat size={14} aria-hidden="true" />
-                    {formatCount(category.recipe_count ?? 0)}
+                    {formatRecipeCount(category.recipe_count ?? 0)}
                   </span>
 
                   <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/20 text-white backdrop-blur transition group-hover:bg-white group-hover:text-orange-600">

@@ -15,6 +15,7 @@ import {
 } from "../../components/careers/ui";
 import { useDocumentTitle } from "../../hooks/useDocumentTitle";
 import { getAvatarImageSrc, getCardImageSources } from "../../utils/cardImage";
+import { formatCount } from "../../utils/formatCount";
 
 function ApplicantsPage() {
   const { id = "" } = useParams();
@@ -108,10 +109,10 @@ function ApplicantsPage() {
 
             <dl className="grid grid-cols-2 gap-3 text-center sm:grid-cols-4">
               {[
-                [tr("Recipes", "وصفات"), a.published_count],
+                [tr("Recipes", "وصفات"), formatCount(a.published_count)],
                 [tr("Likes", "لايكات"), a.total_likes],
-                [tr("Reviews", "تقييمات"), a.review_count],
-                [tr("Followers", "متابعين"), a.follower_count],
+                [tr("Reviews", "تقييمات"), formatCount(a.review_count)],
+                [tr("Followers", "متابعين"), formatCount(a.follower_count)],
               ].map(([k, v]) => (
                 <div
                   key={String(k)}

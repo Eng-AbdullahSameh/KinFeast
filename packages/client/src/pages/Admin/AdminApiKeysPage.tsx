@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { getAdminApiKeys, type AdminApiKey } from "../../api/apiKeys.api";
 import { useDocumentTitle } from "../../hooks/useDocumentTitle";
 import { useLanguage } from "../../hooks/useLanguage";
+import { formatCount } from "../../utils/formatCount";
 
 const content = {
   en: {
@@ -136,7 +137,7 @@ function AdminApiKeysPage() {
             </p>
 
             <p className="mt-1 text-2xl font-extrabold text-stone-900 dark:text-white">
-              {stat.value}
+              {formatCount(stat.value)}
             </p>
           </div>
         ))}
@@ -211,10 +212,10 @@ function AdminApiKeysPage() {
                       : t.never}
                   </td>
                   <td className="px-3 py-3 text-stone-600 dark:text-stone-300">
-                    {key.used_today} / {key.daily_limit}
+                    {formatCount(key.used_today)} / {formatCount(key.daily_limit)}
                   </td>
                   <td className="px-3 py-3 text-stone-600 dark:text-stone-300">
-                    {key.total_requests}
+                    {formatCount(key.total_requests)}
                   </td>
                   <td className="px-3 py-3">
                     <span

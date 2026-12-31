@@ -10,6 +10,7 @@ import RecipeCard from "../recipes/RecipeCard";
 import RecipeCardSkeleton from "../recipes/RecipeCardSkeleton";
 import { useLanguage } from "../../hooks/useLanguage";
 import { translations } from "../../i18n";
+import { formatCount } from "../../utils/formatCount";
 
 const TRENDING_HOME_LIMIT = 3;
 
@@ -49,13 +50,6 @@ function TrendingRecipesSection() {
 
     return () => window.clearTimeout(timeoutId);
   }, [loadTrendingRecipes]);
-
-  const formatNumber = (value: number) => {
-    return new Intl.NumberFormat(language === "ar" ? "ar-EG" : "en-US", {
-      notation: "compact",
-      maximumFractionDigits: 1,
-    }).format(value);
-  };
 
   return (
     <section className="page-container py-20 sm:py-24">
@@ -158,8 +152,8 @@ function TrendingRecipesSection() {
               <RecipeCard
                 recipe={recipe}
                 engagement={{
-                  views: formatNumber(recipe.view_count),
-                  likes: formatNumber(recipe.like_count),
+                  views: formatCount(recipe.view_count),
+                  likes: formatCount(recipe.like_count),
                   rating:
                     recipe.average_rating > 0
                       ? Number(recipe.average_rating).toFixed(1)

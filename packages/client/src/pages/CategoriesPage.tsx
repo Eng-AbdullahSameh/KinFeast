@@ -22,6 +22,7 @@ import Pagination from "../components/ui/Pagination";
 import { getRecipeCategoryName } from "../utils/recipeCategoryTranslations";
 import { matchesRecipeCategorySearch } from "../utils/recipeCategorySearch";
 import { getTileImageSources } from "../utils/cardImage";
+import { formatCount } from "./../utils/formatCount";
 
 const FALLBACK_CATEGORY_IMAGE =
   "https://images.unsplash.com/photo-1547592180-85f173990554?w=900&h=700&fit=crop";
@@ -57,11 +58,6 @@ function CategoriesPage() {
   const [currentPage, setCurrentPage] = useState(1);
 
   const categoriesSectionRef = useRef<HTMLElement>(null);
-
-  const numberFormatter = useMemo(
-    () => new Intl.NumberFormat(language === "ar" ? "ar" : "en"),
-    [language],
-  );
 
   const loadCategories = useCallback(async () => {
     setIsLoading(true);
@@ -168,7 +164,7 @@ function CategoriesPage() {
 
     const label = safeCount === 1 ? t.results.recipe : t.results.recipes;
 
-    return `${numberFormatter.format(safeCount)} ${label}`;
+    return `${formatCount(safeCount)} ${label}`;
   };
 
   return (
@@ -252,7 +248,7 @@ function CategoriesPage() {
             <h2 className="mt-2 text-2xl font-bold tracking-tight sm:text-3xl">
               {isLoading
                 ? t.loading.title
-                : numberFormatter.format(filteredCategories.length) +
+                : formatCount(filteredCategories.length) +
                   " " +
                   t.results.count}
             </h2>

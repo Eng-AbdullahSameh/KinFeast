@@ -13,6 +13,7 @@ import {
   type AdminChef,
 } from "../../api/admin.api";
 import { useDocumentTitle } from "../../hooks/useDocumentTitle";
+import { formatCount } from "../../utils/formatCount";
 
 function formatDate(date: string) {
   return new Intl.DateTimeFormat(undefined, {
@@ -213,11 +214,11 @@ function AdminChefsPage() {
 
                     <div className="flex items-center gap-1.5 text-sm font-semibold text-stone-700 dark:text-stone-300">
                       <Utensils size={15} />
-                      {chef.recipe_count}
+                      {formatCount(chef.recipe_count)}
                     </div>
 
                     <span className="text-sm font-semibold text-emerald-600 dark:text-emerald-400">
-                      {chef.published_count}
+                      {formatCount(chef.published_count)}
                     </span>
 
                     <span className="text-sm font-semibold text-amber-600 dark:text-amber-400">
@@ -226,7 +227,7 @@ function AdminChefsPage() {
 
                     <div className="flex items-center gap-1.5 text-sm font-semibold text-stone-700 dark:text-stone-300">
                       <Users size={15} />
-                      {chef.follower_count.toLocaleString()}
+                      {formatCount(chef.follower_count)}
                     </div>
 
                     <span className="text-sm text-stone-500 dark:text-stone-400">
@@ -298,7 +299,7 @@ function AdminChefsPage() {
                         </p>
 
                         <p className="mt-1 text-lg font-bold text-stone-900 dark:text-white">
-                          {chef.recipe_count}
+                          {formatCount(chef.recipe_count)}
                         </p>
                       </div>
 
@@ -308,7 +309,7 @@ function AdminChefsPage() {
                         </p>
 
                         <p className="mt-1 text-lg font-bold text-stone-900 dark:text-white">
-                          {chef.follower_count.toLocaleString()}
+                          {formatCount(chef.follower_count)}
                         </p>
                       </div>
 
@@ -318,7 +319,7 @@ function AdminChefsPage() {
                         </p>
 
                         <p className="mt-1 text-lg font-bold text-emerald-700 dark:text-emerald-300">
-                          {chef.published_count}
+                          {formatCount(chef.published_count)}
                         </p>
                       </div>
 

@@ -7,6 +7,7 @@ import { getChefs, type Chef } from "../../api/chefs.api";
 import { getRecipes, type Recipe } from "../../api/recipes.api";
 import { useLanguage } from "../../hooks/useLanguage";
 import { translations } from "../../i18n";
+import { formatCount } from "../../utils/formatCount";
 
 interface SearchOverlayProps {
   open: boolean;
@@ -269,7 +270,7 @@ export default function SearchOverlay({ open, onClose }: SearchOverlayProps) {
                             {chef.name}
                           </span>
                           <span className="block truncate text-xs text-stone-500 dark:text-stone-400">
-                            {chef.recipe_count}{" "}
+                            {formatCount(chef.recipe_count)}{" "}
                             {chef.recipe_count === 1
                               ? t.recipesCountOne
                               : t.recipesCount}

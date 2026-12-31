@@ -25,8 +25,7 @@ import {
 import { useAuth } from "../../hooks/useAuth";
 import { useLanguage } from "../../hooks/useLanguage";
 import { translations } from "../../i18n";
-
-const numberFormat = new Intl.NumberFormat("en");
+import { formatCount } from "../../utils/formatCount";
 
 // Arabic uses the singular after zero as well as after one.
 const countLabel = (
@@ -97,7 +96,7 @@ function ChefDashboardPage() {
       value: sum(analytics?.viewsByDay, 7),
       hint: t.stats.viewsAllTime.replace(
         "{count}",
-        numberFormat.format(totals?.views ?? 0),
+        formatCount(totals?.views ?? 0),
       ),
       icon: Eye,
     },
@@ -106,7 +105,7 @@ function ChefDashboardPage() {
       value: sum(analytics?.followersByDay, 7),
       hint: t.stats.followersTotal.replace(
         "{count}",
-        numberFormat.format(totals?.followers ?? 0),
+        formatCount(totals?.followers ?? 0),
       ),
       icon: Users,
     },
@@ -115,7 +114,7 @@ function ChefDashboardPage() {
       value: totals?.likes ?? 0,
       hint: t.stats.reviews.replace(
         "{count}",
-        numberFormat.format(totals?.reviews ?? 0),
+        formatCount(totals?.reviews ?? 0),
       ),
       icon: Heart,
     },
@@ -124,7 +123,7 @@ function ChefDashboardPage() {
       value: totals?.recipes_pending ?? 0,
       hint: t.stats.published.replace(
         "{count}",
-        numberFormat.format(totals?.recipes_published ?? 0),
+        formatCount(totals?.recipes_published ?? 0),
       ),
       icon: Clock3,
     },
@@ -155,13 +154,13 @@ function ChefDashboardPage() {
               {(() => {
                 const weekViews = sum(analytics?.viewsByDay, 7);
                 const weekFollowers = sum(analytics?.followersByDay, 7);
-                const viewsLabel = `${numberFormat.format(weekViews)} ${countLabel(
+                const viewsLabel = `${formatCount(weekViews)} ${countLabel(
                   language,
                   weekViews,
                   t.view,
                   t.views,
                 )}`;
-                const followersLabel = `${numberFormat.format(
+                const followersLabel = `${formatCount(
                   weekFollowers,
                 )} ${countLabel(
                   language,
@@ -224,7 +223,7 @@ function ChefDashboardPage() {
               </div>
 
               <p className="mt-3 text-3xl font-bold text-stone-950 dark:text-white">
-                {isLoading ? "—" : numberFormat.format(value)}
+                {isLoading ? "—" : formatCount(value)}
               </p>
 
               <p className="mt-1 text-xs text-stone-500 dark:text-stone-400">
@@ -243,7 +242,7 @@ function ChefDashboardPage() {
             <span className="text-sm font-semibold text-stone-500 dark:text-stone-400">
               {t.followers.total.replace(
                 "{count}",
-                numberFormat.format(followerTotal),
+                formatCount(followerTotal),
               )}
             </span>
           </div>
@@ -374,11 +373,11 @@ function ChefDashboardPage() {
                     <span className="flex shrink-0 items-center gap-3 text-xs text-stone-500 dark:text-stone-400">
                       <span className="inline-flex items-center gap-1">
                         <Eye size={13} />
-                        {numberFormat.format(recipe.views)}
+                        {formatCount(recipe.views)}
                       </span>
                       <span className="inline-flex items-center gap-1">
                         <Heart size={13} />
-                        {numberFormat.format(recipe.likes)}
+                        {formatCount(recipe.likes)}
                       </span>
                     </span>
                   </li>

@@ -34,6 +34,7 @@ import {
 import { useAuth } from "../../hooks/useAuth";
 import { Link } from "react-router-dom";
 import { useDocumentTitle } from "../../hooks/useDocumentTitle";
+import { formatCount } from "../../utils/formatCount";
 
 function formatDate(date: string) {
   return new Intl.DateTimeFormat(undefined, {
@@ -80,7 +81,7 @@ function StatCard({
           </p>
 
           <p className="mt-3 text-3xl font-bold tracking-tight text-stone-950 dark:text-white">
-            {value.toLocaleString()}
+            {formatCount(value)}
           </p>
         </div>
 

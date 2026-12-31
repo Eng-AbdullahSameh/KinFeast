@@ -23,6 +23,7 @@ import { useLanguage } from "../../hooks/useLanguage";
 import { translations } from "../../i18n";
 import Pagination from "./../../components/ui/Pagination";
 import { getAvatarImageSrc } from "../../utils/cardImage";
+import { formatCount } from "../../utils/formatCount";
 
 const CHEFS_PER_PAGE = 12;
 
@@ -393,7 +394,7 @@ function ChefsPage() {
                       <div className="flex items-center gap-1.5 rounded-full bg-stone-100 px-3 py-1.5 text-xs font-bold text-stone-600 dark:bg-stone-800 dark:text-stone-300">
                         <Users size={14} />
 
-                        {chef.follower_count.toLocaleString()}
+                        {formatCount(chef.follower_count)}
                       </div>
                     </div>
 
@@ -420,7 +421,7 @@ function ChefsPage() {
                         </div>
 
                         <p className="mt-2 text-lg font-black text-stone-900 dark:text-white">
-                          {chef.published_count}
+                          {formatCount(chef.published_count)}
                         </p>
                       </div>
 
@@ -434,7 +435,7 @@ function ChefsPage() {
                         </div>
 
                         <p className="mt-2 text-lg font-black text-stone-900 dark:text-white">
-                          {chef.follower_count.toLocaleString()}
+                          {formatCount(chef.follower_count)}
                         </p>
                       </div>
                     </div>

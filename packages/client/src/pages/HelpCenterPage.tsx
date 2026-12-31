@@ -20,6 +20,7 @@ import { Link } from "react-router-dom";
 import { useDocumentTitle } from "../hooks/useDocumentTitle";
 import { useLanguage } from "../hooks/useLanguage";
 import { translations } from "../i18n";
+import { formatCount } from "../utils/formatCount";
 
 type CategoryKey =
   | "gettingStarted"
@@ -335,8 +336,8 @@ function HelpCenterPage() {
 
               <p className="shrink-0 text-sm font-semibold text-stone-500 dark:text-stone-400">
                 {isArabic
-                  ? `${filteredQuestions.length} نتيجة`
-                  : `${filteredQuestions.length} ${
+                  ? `${formatCount(filteredQuestions.length)} نتيجة`
+                  : `${formatCount(filteredQuestions.length)} ${
                       filteredQuestions.length === 1 ? "result" : "results"
                     }`}
               </p>

@@ -11,6 +11,7 @@ import { useDocumentTitle } from "../../hooks/useDocumentTitle";
 import { useLanguage } from "../../hooks/useLanguage";
 import { translations } from "../../i18n";
 import { getCardImageSources } from "../../utils/cardImage";
+import { formatCount } from "../../utils/formatCount";
 
 const STATUS_STYLES: Record<string, string> = {
   pending:
@@ -183,17 +184,17 @@ function MyRecipesPage() {
                     <div className="mt-2 flex flex-wrap items-center gap-4 text-xs text-stone-500 dark:text-stone-400">
                       <span className="inline-flex items-center gap-1.5">
                         <Heart size={14} />
-                        {recipe.like_count} {t.likes}
+                        {formatCount(recipe.like_count)} {t.likes}
                       </span>
 
                       <span className="inline-flex items-center gap-1.5">
                         <MessageCircle size={14} />
-                        {recipe.review_count} {t.reviews}
+                        {formatCount(recipe.review_count)} {t.reviews}
                       </span>
 
                       <span className="inline-flex items-center gap-1.5">
                         <Eye size={14} />
-                        {recipe.view_count} {t.views}
+                        {formatCount(recipe.view_count)} {t.views}
                       </span>
                     </div>
                   </div>

@@ -11,6 +11,7 @@ import { useEffect, useMemo, useState } from "react";
 import apiClient from "../../api/client";
 import { useDocumentTitle } from "../../hooks/useDocumentTitle";
 import { useLanguage } from "../../hooks/useLanguage";
+import { formatCount } from "../../utils/formatCount";
 
 interface Subscriber {
   id: string;
@@ -168,7 +169,7 @@ function AdminNewsletterPage() {
 
   const total = data?.total ?? 0;
   const countLabel = (template: string, count: number): string =>
-    template.replace("{count}", new Intl.NumberFormat(language === "ar" ? "ar" : "en").format(count));
+    template.replace("{count}", formatCount(count));
 
   const draftReady = subjectAr.trim().length >= 3 && bodyAr.trim().length >= 10;
 
@@ -286,7 +287,7 @@ function AdminNewsletterPage() {
               </span>
             </div>
             <p className="mt-3 text-3xl font-bold text-stone-950 dark:text-white">
-              {isLoading ? "—" : new Intl.NumberFormat(language === "ar" ? "ar" : "en").format(stat.value)}
+              {isLoading ? "—" : formatCount(stat.value)}
             </p>
           </div>
         ))}

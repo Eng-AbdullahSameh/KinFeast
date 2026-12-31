@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import apiClient from "../../api/client";
 import { useDocumentTitle } from "../../hooks/useDocumentTitle";
 import { useLanguage } from "../../hooks/useLanguage";
+import { formatCount } from "../../utils/formatCount";
 
 interface ClosedAccount {
   id: string;
@@ -30,7 +31,7 @@ const content = {
     requested: "Asked on",
     joined: "Joined",
     owned: (recipes: number, reviews: number, collections: number) =>
-      `${recipes} recipes · ${reviews} reviews · ${collections} collections`,
+      `${formatCount(recipes)} recipes · ${formatCount(reviews)} reviews · ${formatCount(collections)} collections`,
     restore: "Restore",
     restoring: "Restoring...",
     finish: "Finish deletion",
@@ -54,7 +55,7 @@ const content = {
     requested: "تاريخ الطلب",
     joined: "تاريخ الانضمام",
     owned: (recipes: number, reviews: number, collections: number) =>
-      `${recipes} وصفة · ${reviews} تقييم · ${collections} مجموعة`,
+      `${formatCount(recipes)} وصفة · ${formatCount(reviews)} تقييم · ${formatCount(collections)} مجموعة`,
     restore: "استعادة",
     restoring: "جارٍ الاستعادة...",
     finish: "إتمام الحذف",
