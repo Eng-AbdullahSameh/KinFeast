@@ -62,8 +62,9 @@ interface RecipeCardProps {
   ingredientMatch?: RecipeCardIngredientMatch;
   engagement?: RecipeCardEngagement;
   /**
-   * Above-the-fold cards load their photo immediately and at high priority,
-   * so the first image on the page is not queued behind the rest.
+   * Only the card the page is built around loads its photo immediately and at
+   * high priority. Giving that to several cards makes them compete for the
+   * same bandwidth and pushes the largest image later, not earlier.
    */
   priority?: boolean;
 }

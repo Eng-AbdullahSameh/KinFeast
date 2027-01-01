@@ -407,7 +407,7 @@ function RecipesPage() {
                       key={recipe.id}
                       recipe={recipe}
                       engagement={getCardEngagement(recipe)}
-                      priority={index < 3}
+                      priority={index === 0}
                     />
                   ))}
                 </div>

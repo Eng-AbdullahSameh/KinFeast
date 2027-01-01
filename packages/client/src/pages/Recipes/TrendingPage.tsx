@@ -221,7 +221,7 @@ function TrendingPage() {
                   <RecipeCard
                     recipe={recipe}
                     engagement={getCardEngagement(recipe)}
-                    priority={index < 4}
+                    priority={index === 0}
                   />
                 </div>
               ))}
