@@ -348,7 +348,9 @@ export const getPublishedRecipes = async ({
         r.difficulty,
         r.recipe_image,
         r.created_at,
-        r.status
+        r.status,
+        (SELECT COUNT(*)::int FROM recipe_views rv WHERE rv.recipe_id = r.id) AS view_count,
+        (SELECT COUNT(*)::int FROM recipe_likes rl WHERE rl.recipe_id = r.id) AS like_count
       FROM recipes r
       JOIN users u
         ON r.author_id = u.id
@@ -690,6 +692,18 @@ export const searchRecipesByIngredients = async (
               WHERE rr.recipe_id = r.id
             ), 0) * 4
           )::integer AS popularity_score,
+
+          (
+            SELECT COUNT(*)::integer
+            FROM recipe_views rv
+            WHERE rv.recipe_id = r.id
+          ) AS view_count,
+
+          (
+            SELECT COUNT(*)::integer
+            FROM recipe_likes rl
+            WHERE rl.recipe_id = r.id
+          ) AS like_count,
 
           COUNT(ri.ingredient_id)::integer
             AS total_ingredient_count,

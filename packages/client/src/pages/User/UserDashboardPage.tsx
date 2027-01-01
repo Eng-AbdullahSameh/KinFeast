@@ -24,6 +24,7 @@ import { useLanguage } from "../../hooks/useLanguage";
 import { translations } from "../../i18n";
 import { getAvatarImageSrc } from "../../utils/cardImage";
 import { formatCount } from "../../utils/formatCount";
+import { getCardEngagement } from "../../utils/cardEngagement";
 
 type TabKey = "favorites" | "reviews" | "following" | "applications";
 
@@ -294,7 +295,11 @@ function UserDashboardPage() {
             ) : (
               <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
                 {favorites.map((recipe) => (
-                  <RecipeCard key={recipe.id} recipe={recipe} />
+                  <RecipeCard
+                    key={recipe.id}
+                    recipe={recipe}
+                    engagement={getCardEngagement(recipe)}
+                  />
                 ))}
               </div>
             )}

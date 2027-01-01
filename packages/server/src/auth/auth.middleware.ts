@@ -73,6 +73,60 @@ export const authenticateToken = (
     });
   }
 };
+/**
+ * Reads the bearer token when one is present and valid, and carries on either
+ * way. Public routes that still want to know who is asking use this: recording
+ * a recipe view has to store the account when the visitor is signed in, and the
+ * anonymous visitor key only when they are not.
+ */
+export const optionalAuthenticateToken = (
+  req: Request,
+  _res: Response,
+  next: NextFunction,
+): void => {
+  const authHeader = req.headers.authorization;
+
+  if (!authHeader) {
+    next();
+    return;
+  }
+
+  const [scheme, token] = authHeader.split(" ");
+
+  if (scheme !== "Bearer" || !token) {
+    next();
+    return;
+  }
+
+  const secret = process.env.JWT_SECRET;
+
+  if (!secret) {
+    next();
+    return;
+  }
+
+  try {
+    const decoded = jwt.verify(token, secret);
+
+    if (
+      typeof decoded === "object" &&
+      decoded !== null &&
+      typeof decoded.userId === "string" &&
+      (decoded.role === "user" ||
+        decoded.role === "chef" ||
+        decoded.role === "admin" ||
+        decoded.role === "employer") &&
+      typeof decoded.iat === "number" &&
+      typeof decoded.exp === "number"
+    ) {
+      req.user = decoded as AuthTokenPayload;
+    }
+  } catch {
+    // An expired or malformed token leaves the request anonymous.
+  }
+
+  next();
+};
 export const requireRole = (...allowedRoles: UserRole[]) => {
   return (
     req: Request,

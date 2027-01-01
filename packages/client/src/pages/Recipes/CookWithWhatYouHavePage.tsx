@@ -29,6 +29,7 @@ import RecipeCard from "../../components/recipes/RecipeCard";
 import { useIngredientSearchFilters } from "../../hooks/useIngredientSearchFilters";
 import type { IngredientSearchFilterLabels } from "../../types/ingredientSearchFilters.types";
 import { formatCount } from "../../utils/formatCount";
+import { getCardEngagement } from "../../utils/cardEngagement";
 
 
 function CookWithWhatYouHavePage() {
@@ -544,6 +545,7 @@ function CookWithWhatYouHavePage() {
                 <RecipeCard
                   key={recipe.id}
                   recipe={recipe}
+                  engagement={getCardEngagement(recipe)}
                   ingredientMatch={{
                     matchedCount: recipe.matched_ingredient_count,
                     matched: recipe.matched_ingredients,

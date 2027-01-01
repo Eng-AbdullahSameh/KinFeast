@@ -12,6 +12,7 @@ import { useDocumentTitle } from "../../hooks/useDocumentTitle";
 import { useLanguage } from "../../hooks/useLanguage";
 import { translations } from "../../i18n";
 import { formatCount } from "../../utils/formatCount";
+import { getCardEngagement } from "../../utils/cardEngagement";
 
 const TRENDING_LIMIT = 12;
 
@@ -219,14 +220,7 @@ function TrendingPage() {
 
                   <RecipeCard
                     recipe={recipe}
-                    engagement={{
-                      views: formatCount(recipe.view_count),
-                      likes: formatCount(recipe.like_count),
-                      rating:
-                        recipe.average_rating > 0
-                          ? Number(recipe.average_rating).toFixed(1)
-                          : null,
-                    }}
+                    engagement={getCardEngagement(recipe)}
                   />
                 </div>
               ))}

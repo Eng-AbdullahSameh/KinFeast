@@ -32,6 +32,7 @@ import type {
 } from "./../../types/recipes.types.ts";
 import { getRecipeCategoryName } from "../../utils/recipeCategoryTranslations";
 import { formatCount } from "../../utils/formatCount";
+import { getCardEngagement } from "../../utils/cardEngagement";
 
 const RECIPES_PER_PAGE = 12;
 
@@ -402,7 +403,11 @@ function RecipesPage() {
               <>
                 <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
                   {recipes.map((recipe) => (
-                    <RecipeCard key={recipe.id} recipe={recipe} />
+                    <RecipeCard
+                      key={recipe.id}
+                      recipe={recipe}
+                      engagement={getCardEngagement(recipe)}
+                    />
                   ))}
                 </div>
 

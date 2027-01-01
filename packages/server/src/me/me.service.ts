@@ -20,7 +20,9 @@ export const getMyFavorites = async (userId: string) => {
         r.recipe_image,
         r.created_at,
         r.status,
-        f.created_at AS favorited_at
+        f.created_at AS favorited_at,
+        (SELECT COUNT(*)::int FROM recipe_views rv WHERE rv.recipe_id = r.id) AS view_count,
+        (SELECT COUNT(*)::int FROM recipe_likes rl WHERE rl.recipe_id = r.id) AS like_count
       FROM favorites f
       JOIN recipes r
         ON r.id = f.recipe_id

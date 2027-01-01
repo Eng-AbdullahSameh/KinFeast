@@ -18,6 +18,9 @@ export interface Recipe {
   recipe_image: string | null;
   created_at: string;
   status: string;
+  /** Sent by the list, trending and favorites endpoints so cards can show it. */
+  view_count?: number;
+  like_count?: number;
 }
 
 export interface TrendingRecipe extends Recipe {
@@ -176,6 +179,9 @@ export interface IngredientSearchRecipe {
   recipe_image: string | null;
   created_at: string;
   popularity_score: number;
+  /** Sent by the ingredient search so the card can show the same numbers. */
+  view_count?: number;
+  like_count?: number;
   total_ingredient_count: number;
   matched_ingredient_count: number;
   missing_ingredient_count: number;
