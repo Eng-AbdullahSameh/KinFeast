@@ -123,6 +123,13 @@ export const recipeDetails = {
     reportSent: "شكرًا، سيراجعه فريقنا.",
     reportFailed: "لم نتمكن من إرسال الإبلاغ.",
     cancelReport: "إلغاء",
+    showAll: "عرض جميع التقييمات ({{count}})",
+    allTitle: "جميع التقييمات",
+    pageOf: "الصفحة {{page}} من {{total}}",
+    previousPage: "الصفحة السابقة",
+    nextPage: "الصفحة التالية",
+    paginationLabel: "ترقيم صفحات التقييمات",
+    close: "إغلاق",
   },
 
   loading: "جارٍ تحميل الوصفة...",

@@ -123,6 +123,13 @@ export const recipeDetails = {
     reportSent: "Thanks, our team will look at it.",
     reportFailed: "We couldn't send that report.",
     cancelReport: "Cancel",
+    showAll: "Show all {{count}} reviews",
+    allTitle: "All reviews",
+    pageOf: "Page {{page}} of {{total}}",
+    previousPage: "Previous page",
+    nextPage: "Next page",
+    paginationLabel: "Reviews pagination",
+    close: "Close",
   },
 
   loading: "Loading recipe...",

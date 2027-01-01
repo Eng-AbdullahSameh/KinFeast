@@ -1,16 +1,17 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { MessageCircle, ArrowLeft } from "lucide-react";
+import { MessageCircle, ArrowLeft, MessagesSquare } from "lucide-react";
 import { StarRating } from "./StarRating";
 import { ReviewForm } from "./ReviewForm";
+import { ReviewItem } from "./ReviewItem";
+import { ReviewsModal } from "./ReviewsModal";
 import { Card } from "../../../components/ui/Card";
-import { computeAverageRating, formatRecipeDate } from "../utils";
-import {
-  reportReview,
-  type RecipeReview,
-  type ReviewReportReason,
-} from "../../../api/recipe-details.api";
+import { computeAverageRating } from "../utils";
+import { type RecipeReview } from "../../../api/recipe-details.api";
 import { formatCount } from "../../../utils/formatCount";
+
+/** Reviews printed on the recipe page before the list moves into a pop-up. */
+const REVIEWS_ON_PAGE = 5;
 
 interface ReviewsSectionProps {
   reviews: RecipeReview[];
@@ -38,6 +39,13 @@ interface ReviewsSectionProps {
       saving: string;
       remove: string;
       confirmRemove: string;
+      showAll: string;
+      allTitle: string;
+      pageOf: string;
+      previousPage: string;
+      nextPage: string;
+      paginationLabel: string;
+      close: string;
       [key: string]: string;
     };
     actions: {
@@ -58,6 +66,9 @@ export function ReviewsSection({
   t,
 }: ReviewsSectionProps) {
   const averageRating = computeAverageRating(reviews);
+  const [isAllOpen, setIsAllOpen] = useState(false);
+  const visibleReviews = reviews.slice(0, REVIEWS_ON_PAGE);
+  const hasMoreReviews = reviews.length > REVIEWS_ON_PAGE;
 
   return (
     <section className="page-container py-10 sm:py-14 lg:py-16">
@@ -111,7 +122,7 @@ export function ReviewsSection({
             </div>
           ) : (
             <div className="space-y-4">
-              {reviews.map((review) => (
+              {visibleReviews.map((review) => (
                 <ReviewItem
                   key={review.id}
                   review={review}
@@ -128,6 +139,21 @@ export function ReviewsSection({
                 />
               ))}
             </div>
+          )}
+
+          {hasMoreReviews && (
+            <button
+              type="button"
+              onClick={() => setIsAllOpen(true)}
+              aria-haspopup="dialog"
+              className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-xl border border-stone-300 bg-white px-4 py-3 text-sm font-semibold text-stone-700 transition-colors hover:border-orange-300 hover:text-orange-700 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-200 dark:hover:border-orange-500/50 dark:hover:text-orange-400"
+            >
+              <MessagesSquare size={17} strokeWidth={2} />
+              {t.reviews.showAll.replace(
+                "{{count}}",
+                formatCount(reviews.length),
+              )}
+            </button>
           )}
 
           {isAuthenticated && canReview && (
@@ -156,238 +182,19 @@ export function ReviewsSection({
           )}
         </div>
       </div>
-    </section>
-  );
-}
-interface ReviewItemProps {
-  review: RecipeReview;
-  language: string;
-  isOwn: boolean;
-  canReport: boolean;
-  labels: {
-    edit: string;
-    save: string;
-    cancel: string;
-    saving: string;
-    remove: string;
-    confirmRemove: string;
-    [key: string]: string;
-  };
-  onUpdate?: (
-    review: RecipeReview,
-    rating: number,
-    comment: string,
-  ) => Promise<void>;
-  onDelete?: (review: RecipeReview) => Promise<void>;
-}
 
-function ReviewItem({
-  review,
-  language,
-  isOwn,
-  canReport,
-  labels,
-  onUpdate,
-  onDelete,
-}: ReviewItemProps) {
-  const [reportOpen, setReportOpen] = useState(false);
-  const [reportMessage, setReportMessage] = useState("");
-  const [reportError, setReportError] = useState("");
-  const [isReporting, setIsReporting] = useState(false);
-
-  const sendReport = async (reason: ReviewReportReason) => {
-    setIsReporting(true);
-    setReportError("");
-    setReportMessage("");
-
-    try {
-      const result = await reportReview(String(review.id), reason);
-
-      setReportMessage(result.message || labels.reportSent);
-      setReportOpen(false);
-    } catch {
-      setReportError(labels.reportFailed);
-    } finally {
-      setIsReporting(false);
-    }
-  };
-  const [isEditing, setIsEditing] = useState(false);
-  const [rating, setRating] = useState(review.rating);
-  const [comment, setComment] = useState(review.comment ?? "");
-  const [isSaving, setIsSaving] = useState(false);
-
-  const handleSave = async () => {
-    if (!onUpdate || !rating) return;
-
-    setIsSaving(true);
-
-    try {
-      await onUpdate(review, rating, comment);
-      setIsEditing(false);
-    } finally {
-      setIsSaving(false);
-    }
-  };
-
-  const handleDelete = async () => {
-    if (!onDelete) return;
-
-    if (!window.confirm(labels.confirmRemove)) return;
-
-    await onDelete(review);
-  };
-
-  return (
-    <article className="rounded-[1.5rem] bg-white p-5 ring-1 ring-stone-900/10 dark:bg-stone-900 dark:ring-white/10">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <p className="font-semibold text-stone-900 dark:text-stone-100">
-            {review.user_name}
-          </p>
-          <p className="mt-1 text-xs text-stone-600 dark:text-stone-300">
-            {formatRecipeDate(review.created_at, language)}
-          </p>
-        </div>
-
-        {!isEditing && <StarRating value={review.rating} />}
-      </div>
-
-      {isEditing ? (
-        <div className="mt-4">
-          <StarRating
-            value={rating}
-            size={24}
-            interactive
-            onChange={setRating}
-          />
-
-          <textarea
-            value={comment}
-            onChange={(event) => setComment(event.target.value)}
-            rows={3}
-            aria-label={labels.edit}
-            className="mt-3 w-full resize-none rounded-xl border border-stone-200 bg-stone-50 px-4 py-3 text-sm text-stone-900 outline-none transition focus:border-orange-400 focus:ring-2 focus:ring-orange-500/10 dark:border-stone-700 dark:bg-stone-950 dark:text-white"
-          />
-
-          <div className="mt-3 flex flex-wrap gap-2">
-            <button
-              type="button"
-              onClick={() => void handleSave()}
-              disabled={!rating || isSaving}
-              className="rounded-xl bg-orange-700 px-4 py-2 text-xs font-bold text-white transition hover:bg-orange-800 disabled:opacity-60"
-            >
-              {isSaving ? labels.saving : labels.save}
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setIsEditing(false)}
-              className="rounded-xl border border-stone-200 px-4 py-2 text-xs font-semibold text-stone-600 transition hover:border-stone-300 dark:border-stone-700 dark:text-stone-300"
-            >
-              {labels.cancel}
-            </button>
-          </div>
-        </div>
-      ) : (
-        <>
-          {review.comment && (
-            <p className="mt-4 text-sm leading-7 text-stone-600 dark:text-stone-400">
-              {review.comment}
-            </p>
-          )}
-
-          {isOwn && onUpdate && onDelete && (
-            <div className="mt-4 flex flex-wrap gap-2">
-              <button
-                type="button"
-                onClick={() => {
-                  setRating(review.rating);
-                  setComment(review.comment ?? "");
-                  setIsEditing(true);
-                }}
-                className="rounded-xl border border-stone-200 px-3 py-1.5 text-xs font-semibold text-stone-700 transition hover:border-orange-300 hover:text-orange-700 dark:border-stone-700 dark:text-stone-200"
-              >
-                {labels.edit}
-              </button>
-
-              <button
-                type="button"
-                onClick={() => void handleDelete()}
-                className="rounded-xl border border-red-200 px-3 py-1.5 text-xs font-semibold text-red-600 transition hover:bg-red-50 dark:border-red-900/50 dark:text-red-400 dark:hover:bg-red-950/40"
-              >
-                {labels.remove}
-              </button>
-            </div>
-          )}
-
-          {!isOwn && canReport && (
-            <div className="mt-4">
-              {!reportOpen && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setReportOpen(true);
-                    setReportMessage("");
-                    setReportError("");
-                  }}
-                  className="text-xs font-semibold text-stone-500 underline-offset-4 transition hover:text-red-600 hover:underline dark:text-stone-400 dark:hover:text-red-400"
-                >
-                  {labels.report}
-                </button>
-              )}
-
-              {reportOpen && (
-                <div className="rounded-2xl border border-stone-200 bg-stone-50 p-4 dark:border-stone-700 dark:bg-stone-950">
-                  <p className="text-xs font-semibold text-stone-700 dark:text-stone-300">
-                    {labels.reportTitle}
-                  </p>
-
-                  <div className="mt-3 flex flex-wrap gap-2">
-                    {(
-                      [
-                        ["spam", labels.reportSpam],
-                        ["abuse", labels.reportAbuse],
-                        ["off-topic", labels.reportOffTopic],
-                        ["other", labels.reportOther],
-                      ] as const
-                    ).map(([reason, label]) => (
-                      <button
-                        key={reason}
-                        type="button"
-                        disabled={isReporting}
-                        onClick={() => void sendReport(reason)}
-                        className="rounded-xl border border-stone-200 bg-white px-3 py-1.5 text-xs font-semibold text-stone-700 transition hover:border-red-300 hover:text-red-600 disabled:opacity-60 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-200"
-                      >
-                        {label}
-                      </button>
-                    ))}
-
-                    <button
-                      type="button"
-                      onClick={() => setReportOpen(false)}
-                      className="rounded-xl px-3 py-1.5 text-xs font-semibold text-stone-500 transition hover:text-stone-700 dark:text-stone-400"
-                    >
-                      {labels.cancelReport}
-                    </button>
-                  </div>
-                </div>
-              )}
-
-              {reportMessage && (
-                <p className="mt-2 text-xs font-semibold text-emerald-700 dark:text-emerald-400">
-                  {reportMessage}
-                </p>
-              )}
-
-              {reportError && (
-                <p className="mt-2 text-xs font-semibold text-red-600 dark:text-red-400">
-                  {reportError}
-                </p>
-              )}
-            </div>
-          )}
-        </>
+      {isAllOpen && (
+        <ReviewsModal
+          reviews={reviews}
+          language={language}
+          currentUserId={currentUserId}
+          canReport={isAuthenticated}
+          labels={t.reviews}
+          onUpdate={onReviewUpdate}
+          onDelete={onReviewDelete}
+          onClose={() => setIsAllOpen(false)}
+        />
       )}
-    </article>
+    </section>
   );
 }
