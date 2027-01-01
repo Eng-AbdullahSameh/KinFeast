@@ -80,7 +80,7 @@ const content = {
 const methodClass = (method: string): string => {
   switch (method.toUpperCase()) {
     case "GET":
-      return "bg-emerald-600 text-white";
+      return "bg-emerald-700 text-white";
     default:
       return "bg-stone-700 text-white";
   }
