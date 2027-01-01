@@ -414,7 +414,7 @@ function AdminDashboardPage() {
             </div>
 
             <h1 className="text-2xl font-bold tracking-tight text-stone-950 dark:text-white sm:text-3xl">
-              Welcome back, {user?.name}
+              {t("Welcome back, {name}", { name: user?.name ?? "" })}
             </h1>
 
             <p className="mt-1.5 text-sm text-stone-500 dark:text-stone-400">
@@ -568,7 +568,7 @@ function AdminDashboardPage() {
                     <Line
                       type="monotone"
                       dataKey="views"
-                      name="Recipe views"
+                      name={t("Recipe views")}
                       stroke="#f97316"
                       strokeWidth={3}
                       dot={false}
@@ -578,7 +578,7 @@ function AdminDashboardPage() {
                     <Line
                       type="monotone"
                       dataKey="recipes"
-                      name="New recipes"
+                      name={t("New recipes")}
                       stroke="#0ea5e9"
                       strokeWidth={3}
                       dot={false}
@@ -653,7 +653,7 @@ function AdminDashboardPage() {
 
                   <Bar
                     dataKey="count"
-                    name="Recipes"
+                    name={t("Recipes")}
                     fill="#f97316"
                     radius={[7, 7, 0, 0]}
                     barSize={26}

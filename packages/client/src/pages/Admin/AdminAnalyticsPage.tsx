@@ -414,7 +414,7 @@ function AdminAnalyticsPage() {
                         <Line
                           type="monotone"
                           dataKey="views"
-                          name="Recipe views"
+                          name={t("Recipe views")}
                           stroke="#f97316"
                           strokeWidth={3}
                           dot={false}
@@ -424,7 +424,7 @@ function AdminAnalyticsPage() {
                         <Line
                           type="monotone"
                           dataKey="recipes"
-                          name="New recipes"
+                          name={t("New recipes")}
                           stroke="#0ea5e9"
                           strokeWidth={3}
                           dot={false}
@@ -434,7 +434,7 @@ function AdminAnalyticsPage() {
                         <Line
                           type="monotone"
                           dataKey="users"
-                          name="New users"
+                          name={t("New users")}
                           stroke="#10b981"
                           strokeWidth={3}
                           dot={false}
@@ -513,7 +513,7 @@ function AdminAnalyticsPage() {
 
                         <Bar
                           dataKey="count"
-                          name="Recipes"
+                          name={t("Recipes")}
                           fill="#f97316"
                           radius={[7, 7, 0, 0]}
                           barSize={26}
@@ -707,7 +707,7 @@ function AdminAnalyticsPage() {
 
                         <Bar
                           dataKey="count"
-                          name="Recipes"
+                          name={t("Recipes")}
                           fill="#0ea5e9"
                           radius={[0, 7, 7, 0]}
                           barSize={24}

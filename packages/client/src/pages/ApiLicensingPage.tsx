@@ -394,7 +394,7 @@ export default function ApiLicensingPage() {
 
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-3">
-                        <span className="text-xs font-black tracking-widest text-orange-600 dark:text-orange-400">
+                        <span className="text-xs font-black tracking-widest text-orange-700 dark:text-orange-300">
                           {section.number}
                         </span>
                         <h2 className="text-xl font-extrabold sm:text-2xl">
