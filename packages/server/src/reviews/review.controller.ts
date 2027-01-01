@@ -11,6 +11,16 @@ import {
 } from "./review.service.js";
 import type { CreateReviewInput, UpdateReviewInput } from "./review.types.js";
 
+/**
+ * The recipe page still asks for the whole list and pages it in the browser
+ * (the count, the average and the star filter all read the array it gets), so
+ * the default page has to hold a normal recipe's reviews or those numbers go
+ * wrong: every recipe in the current data carries about 230 of them. The page
+ * size is what puts a ceiling on the response until the panel pages server-side.
+ */
+const DEFAULT_REVIEW_PAGE_SIZE = 250;
+const MAX_REVIEW_PAGE_SIZE = 250;
+
 export const createReviewController = async (
   req: AuthenticatedRequest,
   res: Response,
@@ -163,11 +173,28 @@ export const getReviewsController = async (
       return;
     }
 
-    const reviews = await getReviewsForRecipe(recipeId);
+    const rawPage = Number(req.query.page ?? 1);
+    const rawLimit = Number(req.query.limit ?? DEFAULT_REVIEW_PAGE_SIZE);
 
+    const page = Number.isInteger(rawPage) && rawPage > 0 ? rawPage : 1;
+
+    const limit =
+      Number.isInteger(rawLimit) && rawLimit > 0
+        ? Math.min(rawLimit, MAX_REVIEW_PAGE_SIZE)
+        : DEFAULT_REVIEW_PAGE_SIZE;
+
+    const { reviews, pagination } = await getReviewsForRecipe(
+      recipeId,
+      page,
+      limit,
+    );
+
+    // `reviews` stays the top-level array the site already reads; the page
+    // details are additive, so a client that ignores them keeps working.
     res.status(200).json({
       success: true,
       reviews,
+      pagination,
     });
   } catch (error) {
     console.error("Get reviews error:", error);

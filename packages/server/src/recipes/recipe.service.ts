@@ -245,6 +245,11 @@ export const updateRecipe = async (
   }
 };
 
+/**
+ * The browsing list. It leaves the instructions out: a page of them is tens of
+ * kilobytes of text nothing on a card shows. The detail endpoint
+ * (getPublishedRecipeBySlug) carries the full recipe.
+ */
 export const getPublishedRecipes = async ({
   page,
   limit,
@@ -342,7 +347,6 @@ export const getPublishedRecipes = async ({
         rc.name AS category_name,
         r.title,
         r.description,
-        r.instructions,
         r.cooking_time,
         r.servings,
         r.difficulty,
@@ -432,7 +436,6 @@ export const getTrendingRecipes = async ({
         rc.name AS category_name,
         r.title,
         r.description,
-        r.instructions,
         r.cooking_time,
         r.difficulty,
         r.recipe_image,

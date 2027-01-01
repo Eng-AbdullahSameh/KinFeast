@@ -134,6 +134,11 @@ export const getPublicChefs = async ({
   };
 };
 
+/**
+ * A public chef profile. `contact_email` is deliberately not selected: this
+ * route answers anyone, so it must not hand out every chef's address. Clients
+ * reach a chef through the contact form instead.
+ */
 export const getChefByUsername = async (username: string) => {
   const chefResult = await pool.query(
     `
@@ -153,7 +158,6 @@ export const getChefByUsername = async (username: string) => {
         u.philosophy,
         u.website,
         u.instagram,
-        u.contact_email,
         u.available_for_work,
 
         COALESCE(recipe_stats.recipe_count, 0)::int

@@ -49,7 +49,26 @@ export const createReview = async (
   return result.rows[0];
 };
 
-export const getReviewsForRecipe = async (recipeId: string) => {
+/**
+ * Newest first, one page at a time. The recipe page used to receive every
+ * review at once, which grows without a ceiling on a popular recipe.
+ */
+export const getReviewsForRecipe = async (
+  recipeId: string,
+  page = 1,
+  limit = 50,
+) => {
+  const countResult = await pool.query<{ total: number }>(
+    `
+      SELECT COUNT(*)::integer AS total
+      FROM recipe_reviews
+      WHERE recipe_id = $1
+    `,
+    [recipeId],
+  );
+
+  const total = countResult.rows[0]?.total ?? 0;
+
   const result = await pool.query(
     `
       SELECT
@@ -66,11 +85,21 @@ export const getReviewsForRecipe = async (recipeId: string) => {
         ON rr.user_id = u.id
       WHERE rr.recipe_id = $1
       ORDER BY rr.created_at DESC
+      LIMIT $2
+      OFFSET $3
     `,
-    [recipeId],
+    [recipeId, limit, (page - 1) * limit],
   );
 
-  return result.rows;
+  return {
+    reviews: result.rows,
+    pagination: {
+      page,
+      limit,
+      total,
+      totalPages: Math.ceil(total / limit),
+    },
+  };
 };
 
 export const getReviewById = async (reviewId: string) => {

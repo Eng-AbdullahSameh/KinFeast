@@ -220,8 +220,9 @@ export const videoImportStepController = async (
 };
 
 /**
- * The daily sweep. It only ever deletes this feature's own uploads, so it is
- * safe to leave reachable; the Vercel cron calls it once a day.
+ * The daily sweep. It only ever deletes this feature's own uploads; the route
+ * guard in recipeImport.routes.ts lets the Vercel cron (with the cron secret)
+ * and signed-in chefs run it, and reserves `?force=1` for an admin.
  */
 export const cleanupImportsController = async (
   _req: AuthenticatedRequest,

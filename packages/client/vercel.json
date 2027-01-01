@@ -46,6 +46,10 @@
         {
           "key": "Cross-Origin-Opener-Policy",
           "value": "same-origin"
+        },
+        {
+          "key": "Content-Security-Policy",
+          "value": "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https://kinfeast-backend.vercel.app https://kinfeast.vercel.app https://kinfeast.app https://www.kinfeast.app https://cdn.jsdelivr.net; media-src 'self' blob: data:; worker-src 'self' blob:; manifest-src 'self'; upgrade-insecure-requests"
         }
       ]
     },
@@ -90,7 +94,291 @@
       "destination": "/api/og-recipe?slug=:slug"
     },
     {
-      "source": "/(.*)",
+      "source": "/",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/recipes",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/recipes/new",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/recipes/:id/edit",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/recipes/:slug",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/cook-with-what-you-have",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/chefs",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/chefs/:username",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/dashboard",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/chef",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/chef/recipes",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/chef/analytics",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/settings",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/notifications",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/collections",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/collections/:id",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/about",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/contact",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/admin",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/admin/users",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/admin/chefs",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/admin/recipes",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/admin/reports",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/admin/messages",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/admin/moderation",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/admin/analytics",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/admin/employers",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/admin/api-keys",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/admin/newsletter",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/admin/recipe-reports",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/admin/closed-accounts",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/admin/announcements",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/login",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/register",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/forgot-password",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/reset-password",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/verify-email",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/trending",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/categories",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/featured-chefs",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/become-a-chef",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/creator-program",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/partner-with-us",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/careers",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/careers/:slug",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/hiring",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/hiring/jobs/new",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/hiring/jobs/:id/edit",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/hiring/jobs/:id/applicants",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/my-applications",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/how-it-works",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/press",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/business",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/business/terms",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/business/restaurants",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/business/brands",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/business/advertising",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/business/api",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/developers",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/developers/authentication",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/developers/api-reference",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/developers/guides/rate-limits",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/developers/guides/errors",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/developers/guides/pagination",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/developers/changelog",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/help",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/privacy",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/terms",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/cookies",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/accessibility",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/community-guidelines",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/under-development",
       "destination": "/index.html"
     }
   ]
