@@ -631,6 +631,7 @@ function AdminDashboardPage() {
                   <XAxis
                     dataKey="status"
                     type="category"
+                    tickFormatter={(value: string) => t(String(value))}
                     axisLine={false}
                     tickLine={false}
                     width={75}

@@ -90,9 +90,9 @@ function AdminShell({ children }: AdminShellProps) {
 
   return (
     <div
-  dir="ltr"
-  className="min-h-screen bg-stone-100 text-stone-950 dark:bg-stone-950 dark:text-white"
->
+      dir={language === "ar" ? "rtl" : "ltr"}
+      className="min-h-screen bg-stone-100 text-stone-950 dark:bg-stone-950 dark:text-white"
+    >
       {/* Mobile backdrop */}
       <button
         type="button"
