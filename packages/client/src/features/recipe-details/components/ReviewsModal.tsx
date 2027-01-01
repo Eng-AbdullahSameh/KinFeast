@@ -1,11 +1,15 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { X } from "lucide-react";
+import { Star, X } from "lucide-react";
 import { ReviewItem, type ReviewItemProps } from "./ReviewItem";
 import Pagination from "../../../components/ui/Pagination";
 import type { RecipeReview } from "../../../api/recipe-details.api";
-import { formatCount } from "../../../utils/formatCount";
+import { formatCount as formatPluralCount, type CountForms } from "../utils";
+import { MAX_RATING } from "../constants";
 
 const REVIEWS_PER_PAGE = 10;
+
+/** "all" keeps every review; a number keeps only that star rating. */
+type StarFilter = "all" | number;
 
 type ReviewsModalLabels = ReviewItemProps["labels"] & {
   allTitle: string;
@@ -14,6 +18,10 @@ type ReviewsModalLabels = ReviewItemProps["labels"] & {
   previousPage: string;
   nextPage: string;
   paginationLabel: string;
+  filterLabel: string;
+  filterAll: string;
+  emptyRating: string;
+  emptyRatingHint: string;
 };
 
 interface ReviewsModalProps {
@@ -22,6 +30,8 @@ interface ReviewsModalProps {
   currentUserId?: string | number | null;
   canReport: boolean;
   labels: ReviewsModalLabels;
+  countForms: CountForms;
+  starForms: CountForms;
   onUpdate?: (
     review: RecipeReview,
     rating: number,
@@ -31,9 +41,19 @@ interface ReviewsModalProps {
   onClose: () => void;
 }
 
+const chipClass = (active: boolean) =>
+  [
+    "inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-sm font-semibold transition-colors",
+    "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-600 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-stone-950",
+    active
+      ? "border-orange-700 bg-orange-700 text-white"
+      : "border-stone-200 bg-white text-stone-600 hover:border-orange-300 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-300 dark:hover:border-orange-700",
+  ].join(" ");
+
 /**
  * Full review list in a pop-up, ten per page, so a recipe with hundreds of
- * reviews does not stretch the page.
+ * reviews does not stretch the page. A star row above the list keeps only the
+ * rating that was picked; the list, the paging and the count all follow it.
  */
 export function ReviewsModal({
   reviews,
@@ -41,20 +61,45 @@ export function ReviewsModal({
   currentUserId,
   canReport,
   labels,
+  countForms,
+  starForms,
   onUpdate,
   onDelete,
   onClose,
 }: ReviewsModalProps) {
   const [page, setPage] = useState(1);
+  const [starFilter, setStarFilter] = useState<StarFilter>("all");
   const dialogRef = useRef<HTMLDivElement>(null);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
 
-  const totalPages = Math.max(1, Math.ceil(reviews.length / REVIEWS_PER_PAGE));
+  const filteredReviews = useMemo(
+    () =>
+      starFilter === "all"
+        ? reviews
+        : reviews.filter((review) => Math.round(review.rating) === starFilter),
+    [reviews, starFilter],
+  );
+
+  const totalPages = Math.max(
+    1,
+    Math.ceil(filteredReviews.length / REVIEWS_PER_PAGE),
+  );
 
   const pageReviews = useMemo(() => {
     const start = (page - 1) * REVIEWS_PER_PAGE;
-    return reviews.slice(start, start + REVIEWS_PER_PAGE);
-  }, [page, reviews]);
+    return filteredReviews.slice(start, start + REVIEWS_PER_PAGE);
+  }, [page, filteredReviews]);
+
+  const chooseStarFilter = (value: StarFilter) => {
+    setStarFilter(value);
+    setPage(1);
+  };
+
+  // A review can disappear while the pop-up is open; never sit on a page past
+  // the end of the filtered list.
+  useEffect(() => {
+    if (page > totalPages) setPage(totalPages);
+  }, [page, totalPages]);
 
   useEffect(() => {
     const previouslyFocused = document.activeElement as HTMLElement | null;
@@ -124,7 +169,7 @@ export function ReviewsModal({
                 .replace("{{page}}", String(page))
                 .replace("{{total}}", String(totalPages))}
               {" · "}
-              {formatCount(reviews.length)}
+              {formatPluralCount(filteredReviews.length, countForms, language)}
             </p>
           </div>
 
@@ -139,25 +184,78 @@ export function ReviewsModal({
           </button>
         </header>
 
-        <div className="flex-1 overflow-y-auto px-5 py-5 sm:px-6">
-          <div className="space-y-4">
-            {pageReviews.map((review) => (
-              <ReviewItem
-                key={review.id}
-                review={review}
-                language={language}
-                isOwn={
-                  currentUserId !== undefined &&
-                  currentUserId !== null &&
-                  String(currentUserId) === String(review.user_id)
-                }
-                labels={labels}
-                canReport={canReport}
-                onUpdate={onUpdate}
-                onDelete={onDelete}
-              />
+        <div className="shrink-0 border-b border-stone-200 px-5 py-3 dark:border-stone-800 sm:px-6">
+          <div
+            role="group"
+            aria-label={labels.filterLabel}
+            className="flex flex-wrap items-center gap-2"
+          >
+            <button
+              type="button"
+              onClick={() => chooseStarFilter("all")}
+              aria-pressed={starFilter === "all"}
+              className={chipClass(starFilter === "all")}
+            >
+              {labels.filterAll}
+            </button>
+
+            {Array.from({ length: MAX_RATING }, (_, i) => i + 1).map((star) => (
+              <button
+                key={star}
+                type="button"
+                onClick={() => chooseStarFilter(star)}
+                aria-pressed={starFilter === star}
+                aria-label={formatPluralCount(star, starForms, language)}
+                className={chipClass(starFilter === star)}
+              >
+                <span>{star}</span>
+                <Star
+                  size={13}
+                  className={
+                    starFilter === star
+                      ? "fill-current"
+                      : "fill-orange-400 text-orange-400"
+                  }
+                />
+              </button>
             ))}
           </div>
+        </div>
+
+        <div className="flex-1 overflow-y-auto px-5 py-5 sm:px-6">
+          {filteredReviews.length === 0 ? (
+            <div className="rounded-[1.5rem] border border-dashed border-stone-300 p-8 text-center dark:border-stone-700">
+              <Star
+                size={24}
+                className="mx-auto text-stone-400 dark:text-stone-500"
+              />
+              <p className="mt-3 font-semibold text-stone-900 dark:text-stone-100">
+                {labels.emptyRating}
+              </p>
+              <p className="mt-1 text-sm text-stone-500 dark:text-stone-400">
+                {labels.emptyRatingHint}
+              </p>
+            </div>
+          ) : (
+            <div className="space-y-4">
+              {pageReviews.map((review) => (
+                <ReviewItem
+                  key={review.id}
+                  review={review}
+                  language={language}
+                  isOwn={
+                    currentUserId !== undefined &&
+                    currentUserId !== null &&
+                    String(currentUserId) === String(review.user_id)
+                  }
+                  labels={labels}
+                  canReport={canReport}
+                  onUpdate={onUpdate}
+                  onDelete={onDelete}
+                />
+              ))}
+            </div>
+          )}
         </div>
 
         {totalPages > 1 && (

@@ -97,6 +97,15 @@ export const recipeDetails = {
     other: "{count} reviews",
   },
 
+  starCount: {
+    zero: "0 stars",
+    one: "1 star",
+    two: "2 stars",
+    few: "{count} stars",
+    many: "{count} stars",
+    other: "{count} stars",
+  },
+
   media: {
     image: "Image",
     video: "Video",
@@ -139,6 +148,10 @@ export const recipeDetails = {
     nextPage: "Next page",
     paginationLabel: "Reviews pagination",
     close: "Close",
+    filterLabel: "Filter reviews by rating",
+    filterAll: "All",
+    emptyRating: "No reviews with this rating yet",
+    emptyRatingHint: "Try another rating, or choose All to see every review.",
   },
 
   loading: "Loading recipe...",

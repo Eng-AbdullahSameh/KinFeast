@@ -49,9 +49,21 @@ interface ReviewsSectionProps {
       nextPage: string;
       paginationLabel: string;
       close: string;
+      filterLabel: string;
+      filterAll: string;
+      emptyRating: string;
+      emptyRatingHint: string;
       [key: string]: string;
     };
     reviewCount: {
+      zero: string;
+      one: string;
+      two: string;
+      few: string;
+      many: string;
+      other: string;
+    };
+    starCount: {
       zero: string;
       one: string;
       two: string;
@@ -200,6 +212,8 @@ export function ReviewsSection({
           currentUserId={currentUserId}
           canReport={isAuthenticated}
           labels={t.reviews}
+          countForms={t.reviewCount}
+          starForms={t.starCount}
           onUpdate={onReviewUpdate}
           onDelete={onReviewDelete}
           onClose={() => setIsAllOpen(false)}

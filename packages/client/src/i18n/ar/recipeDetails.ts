@@ -97,6 +97,15 @@ export const recipeDetails = {
     other: "{count} تقييم",
   },
 
+  starCount: {
+    zero: "لا نجوم",
+    one: "نجمة واحدة",
+    two: "نجمتان",
+    few: "{count} نجوم",
+    many: "{count} نجمة",
+    other: "{count} نجمة",
+  },
+
   media: {
     image: "صورة",
     video: "فيديو",
@@ -139,6 +148,10 @@ export const recipeDetails = {
     nextPage: "الصفحة التالية",
     paginationLabel: "ترقيم صفحات التقييمات",
     close: "إغلاق",
+    filterLabel: "تصفية التقييمات حسب النجوم",
+    filterAll: "الكل",
+    emptyRating: "لا توجد تقييمات بهذا التقييم بعد",
+    emptyRatingHint: "جرّب تقييمًا آخر، أو اختر «الكل» لعرض جميع التقييمات.",
   },
 
   loading: "جارٍ تحميل الوصفة...",
