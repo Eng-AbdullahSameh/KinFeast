@@ -35,6 +35,7 @@ import { useAuth } from "../../hooks/useAuth";
 import { Link } from "react-router-dom";
 import { useDocumentTitle } from "../../hooks/useDocumentTitle";
 import { formatCount } from "../../utils/formatCount";
+import { useAdminText } from "../../i18n/admin";
 
 function formatDate(date: string) {
   return new Intl.DateTimeFormat(undefined, {
@@ -128,6 +129,8 @@ function DashboardPanel({
 }
 
 function EmptyChartState({ message }: { message: string }) {
+  const t = useAdminText();
+
   return (
     <div className="flex h-full min-h-[260px] items-center justify-center px-6 text-center">
       <div>
@@ -141,7 +144,7 @@ function EmptyChartState({ message }: { message: string }) {
         </p>
 
         <p className="mt-1 text-xs text-stone-400">
-          Data will appear here as KinFeast grows.
+          {t("Data will appear here as KinFeast grows.")}
         </p>
       </div>
     </div>
@@ -149,7 +152,8 @@ function EmptyChartState({ message }: { message: string }) {
 }
 
 function AdminDashboardPage() {
-  useDocumentTitle("Admin Dashboard");
+  const t = useAdminText();
+  useDocumentTitle(t("Admin Dashboard"));
   const { user } = useAuth();
 
 
@@ -406,7 +410,7 @@ function AdminDashboardPage() {
           <div>
             <div className="mb-2 flex items-center gap-2 text-xs font-bold uppercase tracking-[0.15em] text-orange-600 dark:text-orange-400">
               <ShieldCheck size={14} />
-              Admin workspace
+              {t("Admin workspace")}
             </div>
 
             <h1 className="text-2xl font-bold tracking-tight text-stone-950 dark:text-white sm:text-3xl">
@@ -414,7 +418,7 @@ function AdminDashboardPage() {
             </h1>
 
             <p className="mt-1.5 text-sm text-stone-500 dark:text-stone-400">
-              Here's a quick view of what's happening across KinFeast.
+              {t("Here's a quick view of what's happening across KinFeast.")}
             </p>
           </div>
 
@@ -428,7 +432,7 @@ function AdminDashboardPage() {
               size={16}
               className={isRefreshing ? "animate-spin" : ""}
             />
-            Refresh
+            {t("Refresh")}
           </button>
         </section>
 
@@ -445,7 +449,7 @@ function AdminDashboardPage() {
             className="block min-h-full rounded-2xl transition hover:-translate-y-0.5"
           >
             <StatCard
-              label="Total users"
+              label={t("Total users")}
               value={stats.users}
               icon={<Users size={20} />}
               accent="orange"
@@ -457,7 +461,7 @@ function AdminDashboardPage() {
             className="block min-h-full rounded-2xl transition hover:-translate-y-0.5"
           >
             <StatCard
-              label="Chefs"
+              label={t("Chefs")}
               value={stats.chefs}
               icon={<ChefHat size={20} />}
               accent="blue"
@@ -469,7 +473,7 @@ function AdminDashboardPage() {
             className="block min-h-full rounded-2xl transition hover:-translate-y-0.5"
           >
             <StatCard
-              label="Published recipes"
+              label={t("Published recipes")}
               value={stats.publishedRecipes}
               icon={<CheckCircle2 size={20} />}
               accent="green"
@@ -481,7 +485,7 @@ function AdminDashboardPage() {
             className="block min-h-full rounded-2xl transition hover:-translate-y-0.5"
           >
             <StatCard
-              label="Pending recipes"
+              label={t("Pending recipes")}
               value={stats.pendingRecipes}
               icon={<Clock3 size={20} />}
               accent="amber"
@@ -493,12 +497,12 @@ function AdminDashboardPage() {
         <section className="mt-6 grid gap-6 xl:grid-cols-[1.7fr_1fr]">
           {/* Platform activity */}
           <DashboardPanel
-            title="Platform activity"
-            description="Recipe views and new recipe submissions over the last 7 days."
+            title={t("Platform activity")}
+            description={t("Recipe views and new recipe submissions over the last 7 days.")}
           >
             <div className="h-[340px] p-4 sm:h-[380px] sm:p-6">
               {activity.length === 0 ? (
-                <EmptyChartState message="No activity data yet." />
+                <EmptyChartState message={t("No activity data yet.")} />
               ) : (
                 <ResponsiveContainer width="100%" height="100%">
                   <LineChart
@@ -506,7 +510,7 @@ function AdminDashboardPage() {
                     margin={{
                       top: 10,
                       right: 8,
-                      left: -18,
+                      left: 0,
                       bottom: 4,
                     }}
                   >
@@ -531,6 +535,8 @@ function AdminDashboardPage() {
 
                     <YAxis
                       allowDecimals={false}
+                      tickFormatter={formatCount}
+                      width={52}
                       tickLine={false}
                       axisLine={false}
                       tick={{
@@ -586,8 +592,8 @@ function AdminDashboardPage() {
 
           {/* Recipe status */}
           <DashboardPanel
-            title="Recipe status"
-            description="Current distribution of recipes by moderation status."
+            title={t("Recipe status")}
+            description={t("Current distribution of recipes by moderation status.")}
           >
             <div className="h-[340px] p-4 sm:h-[380px] sm:p-6">
               <ResponsiveContainer width="100%" height="100%">
@@ -611,6 +617,8 @@ function AdminDashboardPage() {
                   <YAxis
                     type="number"
                     allowDecimals={false}
+                    tickFormatter={formatCount}
+                    width={44}
                     axisLine={false}
                     tickLine={false}
                     tick={{
@@ -660,13 +668,13 @@ function AdminDashboardPage() {
         <section className="mt-6 grid gap-6 xl:grid-cols-[1fr_1.35fr]">
           {/* Category donut */}
           <DashboardPanel
-            title="Recipe categories"
-            description="Published recipes grouped by their category."
+            title={t("Recipe categories")}
+            description={t("Published recipes grouped by their category.")}
           >
             <div className="grid min-h-[440px] gap-2 p-6 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.2fr)] lg:items-center">
               {visibleCategories.length === 0 ? (
                 <div className="col-span-full">
-                  <EmptyChartState message="No published recipes to categorize yet." />
+                  <EmptyChartState message={t("No published recipes to categorize yet.")} />
                 </div>
               ) : (
                 <>
@@ -767,15 +775,15 @@ function AdminDashboardPage() {
 
           {/* Pending recipes */}
           <DashboardPanel
-            title="Pending recipes"
-            description="Recipes waiting for administrator review."
+            title={t("Pending recipes")}
+            description={t("Recipes waiting for administrator review.")}
             headerAction={
               pendingRecipes.length > 0 ? (
                 <Link
                   to="/admin/recipes?status=pending"
                   className="text-xs font-semibold text-orange-600 transition hover:text-orange-700 dark:text-orange-400 dark:hover:text-orange-300"
                 >
-                  Show all
+                  {t("Show all")}
                 </Link>
               ) : undefined
             }
@@ -786,11 +794,11 @@ function AdminDashboardPage() {
                   <CheckCircle2 size={34} className="text-emerald-500" />
 
                   <p className="mt-3 text-sm font-bold text-stone-900 dark:text-white">
-                    Everything is caught up.
+                    {t("Everything is caught up.")}
                   </p>
 
                   <p className="mt-1 text-xs text-stone-500 dark:text-stone-400">
-                    There are no recipes waiting for moderation.
+                    {t("There are no recipes waiting for moderation.")}
                   </p>
                 </div>
               ) : (
@@ -802,7 +810,7 @@ function AdminDashboardPage() {
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-2">
                         <span className="rounded-full bg-amber-500/10 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-amber-600 dark:text-amber-400">
-                          Pending
+                          {t("Pending")}
                         </span>
 
                         {recipe.category_name && (
@@ -836,7 +844,7 @@ function AdminDashboardPage() {
                         className="inline-flex items-center gap-1.5 rounded-lg border border-stone-200 px-3 py-2 text-xs font-semibold text-stone-600 transition hover:border-red-200 hover:bg-red-50 hover:text-red-600 disabled:opacity-50 dark:border-stone-700 dark:text-stone-300 dark:hover:border-red-900 dark:hover:bg-red-950/30 dark:hover:text-red-400"
                       >
                         <XCircle size={14} />
-                        Reject
+                        {t("Reject")}
                       </button>
 
                       <button
@@ -848,7 +856,7 @@ function AdminDashboardPage() {
                         className="inline-flex items-center gap-1.5 rounded-lg bg-stone-900 px-3 py-2 text-xs font-semibold text-white transition hover:bg-orange-600 disabled:opacity-50 dark:bg-white dark:text-stone-900 dark:hover:bg-orange-400"
                       >
                         <CheckCircle2 size={14} />
-                        Approve
+                        {t("Approve")}
                       </button>
                     </div>
                   </article>
@@ -861,16 +869,16 @@ function AdminDashboardPage() {
         {/* Recent users */}
         <section className="mt-6">
           <DashboardPanel
-            title="Recent users"
-            description="Latest registrations across the platform."
+            title={t("Recent users")}
+            description={t("Latest registrations across the platform.")}
           >
             <div className="overflow-x-auto">
               <table className="w-full min-w-[620px] text-left">
                 <thead>
                   <tr className="border-b border-stone-100 text-[10px] uppercase tracking-[0.14em] text-stone-400 dark:border-stone-800">
-                    <th className="px-5 py-3 font-bold sm:px-6">User</th>
-                    <th className="px-5 py-3 font-bold">Role</th>
-                    <th className="px-5 py-3 font-bold">Joined</th>
+                    <th className="px-5 py-3 font-bold sm:px-6">{t("User")}</th>
+                    <th className="px-5 py-3 font-bold">{t("Role")}</th>
+                    <th className="px-5 py-3 font-bold">{t("Joined")}</th>
                   </tr>
                 </thead>
 
@@ -913,7 +921,7 @@ function AdminDashboardPage() {
                         colSpan={3}
                         className="px-6 py-12 text-center text-sm text-stone-400"
                       >
-                        No users yet.
+                        {t("No users yet.")}
                       </td>
                     </tr>
                   )}

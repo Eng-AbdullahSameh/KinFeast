@@ -18,6 +18,7 @@ import {
 } from "../../api/admin.api";
 import { useDocumentTitle } from "../../hooks/useDocumentTitle";
 import { formatCount } from "../../utils/formatCount";
+import { useAdminText } from "../../i18n/admin";
 
 const PAGE_SIZE = 12;
 
@@ -47,7 +48,8 @@ const getInitials = (name: string) =>
     .toUpperCase();
 
 export default function AdminModerationPage() {
-  useDocumentTitle("Moderation Queue");
+  const t = useAdminText();
+  useDocumentTitle(t("Moderation Queue"));
 
   const [recipes, setRecipes] = useState<AdminModerationRecipe[]>([]);
   const [search, setSearch] = useState("");
@@ -138,16 +140,16 @@ export default function AdminModerationPage() {
         <section className="mb-8">
           <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-orange-200 bg-orange-50 px-3 py-1.5 text-xs font-semibold text-orange-700 dark:border-orange-900/60 dark:bg-orange-950/30 dark:text-orange-300">
             <ShieldCheck size={14} />
-            Content moderation
+            {t("Content moderation")}
           </div>
 
           <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
             <div>
               <h1 className="text-2xl font-bold tracking-tight text-stone-950 dark:text-white sm:text-3xl">
-                Moderation queue
+                {t("Moderation queue")}
               </h1>
               <p className="mt-2 max-w-2xl text-sm text-stone-600 dark:text-stone-400">
-                Review submitted recipes before they become visible across KinFeast.
+                {t("Review submitted recipes before they become visible across KinFeast.")}
               </p>
             </div>
             <div className="rounded-2xl border border-amber-200 bg-amber-50 px-4 py-2.5 text-sm font-semibold text-amber-700 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-300">
@@ -163,7 +165,7 @@ export default function AdminModerationPage() {
               <input
                 value={search}
                 onChange={(event) => setSearch(event.target.value)}
-                placeholder="Search recipe titles or chefs..."
+                placeholder={t("Search recipe titles or chefs...")}
                 className="w-full rounded-2xl border border-stone-200 bg-stone-50 py-3 pl-11 pr-4 text-sm text-stone-900 outline-none transition focus:border-orange-400 focus:ring-2 focus:ring-orange-500/10 dark:border-stone-700 dark:bg-stone-950 dark:text-white"
               />
             </div>
@@ -177,7 +179,7 @@ export default function AdminModerationPage() {
                 }}
                 className="self-start rounded-2xl px-4 py-3 text-sm font-semibold text-stone-600 transition hover:bg-stone-100 hover:text-stone-900 dark:text-stone-300 dark:hover:bg-stone-800 dark:hover:text-white"
               >
-                Clear
+                {t("Clear")}
               </button>
             )}
           </div>
@@ -250,14 +252,14 @@ export default function AdminModerationPage() {
                       <td className="px-5 py-5 text-sm text-stone-500 dark:text-stone-400">{formatDate(recipe.created_at)}</td>
                       <td className="px-5 py-5">
                         <div className="flex gap-2">
-                          <button type="button" disabled={processingId === recipe.id} onClick={() => setConfirming({ recipe, action: "reject" })} className="inline-flex items-center gap-1.5 rounded-xl border border-stone-200 px-3 py-2 text-xs font-semibold text-stone-600 transition hover:border-red-200 hover:bg-red-50 hover:text-red-600 disabled:opacity-50 dark:border-stone-700 dark:text-stone-300 dark:hover:border-red-900 dark:hover:bg-red-950/30 dark:hover:text-red-400"><XCircle size={14} />Reject</button>
-                          <button type="button" disabled={processingId === recipe.id} onClick={() => setConfirming({ recipe, action: "approve" })} className="inline-flex items-center gap-1.5 rounded-xl bg-stone-900 px-3 py-2 text-xs font-semibold text-white transition hover:bg-orange-600 disabled:opacity-50 dark:bg-white dark:text-stone-900 dark:hover:bg-orange-400"><CheckCircle2 size={14} />Approve</button>
+                          <button type="button" disabled={processingId === recipe.id} onClick={() => setConfirming({ recipe, action: "reject" })} className="inline-flex items-center gap-1.5 rounded-xl border border-stone-200 px-3 py-2 text-xs font-semibold text-stone-600 transition hover:border-red-200 hover:bg-red-50 hover:text-red-600 disabled:opacity-50 dark:border-stone-700 dark:text-stone-300 dark:hover:border-red-900 dark:hover:bg-red-950/30 dark:hover:text-red-400"><XCircle size={14} />{t("Reject")}</button>
+                          <button type="button" disabled={processingId === recipe.id} onClick={() => setConfirming({ recipe, action: "approve" })} className="inline-flex items-center gap-1.5 rounded-xl bg-stone-900 px-3 py-2 text-xs font-semibold text-white transition hover:bg-orange-600 disabled:opacity-50 dark:bg-white dark:text-stone-900 dark:hover:bg-orange-400"><CheckCircle2 size={14} />{t("Approve")}</button>
                         </div>
                       </td>
                     </tr>
                   ))
                 ) : (
-                  <tr><td colSpan={6} className="px-6 py-16 text-center"><ShieldCheck size={40} className="mx-auto text-stone-300 dark:text-stone-700" /><p className="mt-4 font-semibold text-stone-900 dark:text-white">Queue is clear</p><p className="mt-1 text-sm text-stone-500 dark:text-stone-400">There are no pending recipes matching your search.</p></td></tr>
+                  <tr><td colSpan={6} className="px-6 py-16 text-center"><ShieldCheck size={40} className="mx-auto text-stone-300 dark:text-stone-700" /><p className="mt-4 font-semibold text-stone-900 dark:text-white">{t("Queue is clear")}</p><p className="mt-1 text-sm text-stone-500 dark:text-stone-400">{t("There are no pending recipes matching your search.")}</p></td></tr>
                 )}
               </tbody>
             </table>
@@ -269,13 +271,13 @@ export default function AdminModerationPage() {
             <article key={recipe.id} className="rounded-2xl border border-stone-200 bg-white p-4 shadow-sm dark:border-stone-800 dark:bg-stone-900">
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0"><h2 className="truncate font-semibold text-stone-950 dark:text-white">{recipe.title}</h2><p className="mt-2 text-xs text-stone-500 dark:text-stone-400">{formatTime(recipe.cooking_time)} · {recipe.difficulty} · {formatDate(recipe.created_at)}</p></div>
-                <span className="shrink-0 rounded-full bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-700 dark:bg-amber-500/10 dark:text-amber-300">Pending</span>
+                <span className="shrink-0 rounded-full bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-700 dark:bg-amber-500/10 dark:text-amber-300">{t("Pending")}</span>
               </div>
               <div className="mt-4 rounded-xl bg-stone-50 p-3 dark:bg-stone-950"><div className="flex items-center gap-3">{recipe.author_profile_image ? <img src={recipe.author_profile_image} alt="" className="h-9 w-9 rounded-full object-cover" /> : <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-orange-50 text-xs font-bold text-orange-700 dark:bg-orange-500/10 dark:text-orange-300">{getInitials(recipe.author_name)}</div>}<div className="min-w-0"><p className="truncate text-sm font-semibold text-stone-900 dark:text-white">{recipe.author_name}</p><p className="truncate text-xs text-stone-500 dark:text-stone-400">{recipe.author_email}</p></div></div></div>
-              <div className="mt-4 grid grid-cols-2 gap-3"><div><p className="text-[10px] font-bold uppercase tracking-wider text-stone-400">Category</p><p className="mt-1 truncate text-sm font-medium text-stone-700 dark:text-stone-300">{recipe.category_name}</p></div><div><p className="text-[10px] font-bold uppercase tracking-wider text-stone-400">Cuisine</p><p className="mt-1 truncate text-sm font-medium text-stone-700 dark:text-stone-300">{recipe.cuisine_name || "—"}</p></div></div>
-              <div className="mt-4 flex gap-2"><button type="button" disabled={processingId === recipe.id} onClick={() => setConfirming({ recipe, action: "reject" })} className="flex-1 rounded-xl border border-stone-200 px-3 py-2.5 text-xs font-semibold text-stone-600 dark:border-stone-700 dark:text-stone-300">Reject</button><button type="button" disabled={processingId === recipe.id} onClick={() => setConfirming({ recipe, action: "approve" })} className="flex-1 rounded-xl bg-stone-900 px-3 py-2.5 text-xs font-semibold text-white dark:bg-white dark:text-stone-900">Approve</button></div>
+              <div className="mt-4 grid grid-cols-2 gap-3"><div><p className="text-[10px] font-bold uppercase tracking-wider text-stone-400">{t("Category")}</p><p className="mt-1 truncate text-sm font-medium text-stone-700 dark:text-stone-300">{recipe.category_name}</p></div><div><p className="text-[10px] font-bold uppercase tracking-wider text-stone-400">{t("Cuisine")}</p><p className="mt-1 truncate text-sm font-medium text-stone-700 dark:text-stone-300">{recipe.cuisine_name || "—"}</p></div></div>
+              <div className="mt-4 flex gap-2"><button type="button" disabled={processingId === recipe.id} onClick={() => setConfirming({ recipe, action: "reject" })} className="flex-1 rounded-xl border border-stone-200 px-3 py-2.5 text-xs font-semibold text-stone-600 dark:border-stone-700 dark:text-stone-300">{t("Reject")}</button><button type="button" disabled={processingId === recipe.id} onClick={() => setConfirming({ recipe, action: "approve" })} className="flex-1 rounded-xl bg-stone-900 px-3 py-2.5 text-xs font-semibold text-white dark:bg-white dark:text-stone-900">{t("Approve")}</button></div>
             </article>
-          )) : <div className="rounded-2xl border border-stone-200 bg-white px-6 py-14 text-center dark:border-stone-800 dark:bg-stone-900"><ShieldCheck size={40} className="mx-auto text-stone-300 dark:text-stone-700" /><p className="mt-4 font-semibold text-stone-900 dark:text-white">Queue is clear</p><p className="mt-1 text-sm text-stone-500 dark:text-stone-400">There are no pending recipes matching your search.</p></div>}
+          )) : <div className="rounded-2xl border border-stone-200 bg-white px-6 py-14 text-center dark:border-stone-800 dark:bg-stone-900"><ShieldCheck size={40} className="mx-auto text-stone-300 dark:text-stone-700" /><p className="mt-4 font-semibold text-stone-900 dark:text-white">{t("Queue is clear")}</p><p className="mt-1 text-sm text-stone-500 dark:text-stone-400">{t("There are no pending recipes matching your search.")}</p></div>}
         </div>
 
         {totalPages > 1 && (
@@ -294,11 +296,11 @@ export default function AdminModerationPage() {
           <div className="w-full max-w-md rounded-3xl border border-stone-200 bg-white p-6 shadow-2xl dark:border-stone-800 dark:bg-stone-900">
             <div className="flex items-start justify-between gap-4">
               <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-orange-500/10 text-orange-600 dark:text-orange-400"><ShieldCheck size={21} /></div>
-              <button type="button" onClick={() => setConfirming(null)} className="rounded-xl p-2 text-stone-400 hover:bg-stone-100 hover:text-stone-700 dark:hover:bg-stone-800 dark:hover:text-white" aria-label="Close confirmation"><X size={18} /></button>
+              <button type="button" onClick={() => setConfirming(null)} className="rounded-xl p-2 text-stone-400 hover:bg-stone-100 hover:text-stone-700 dark:hover:bg-stone-800 dark:hover:text-white" aria-label={t("Close confirmation")}><X size={18} /></button>
             </div>
             <h2 className="mt-5 text-lg font-bold text-stone-950 dark:text-white">{confirming.action === "approve" ? "Approve recipe?" : "Reject recipe?"}</h2>
             <p className="mt-2 text-sm leading-6 text-stone-600 dark:text-stone-400">You are about to {confirming.action} <span className="font-semibold text-stone-900 dark:text-white">{confirming.recipe.title}</span> submitted by {confirming.recipe.author_name}.</p>
-            <div className="mt-6 flex justify-end gap-2"><button type="button" onClick={() => setConfirming(null)} className="rounded-xl border border-stone-200 px-4 py-2.5 text-sm font-semibold text-stone-600 dark:border-stone-700 dark:text-stone-300">Cancel</button><button type="button" onClick={() => void moderateRecipe()} className={`rounded-xl px-4 py-2.5 text-sm font-semibold text-white ${confirming.action === "approve" ? "bg-stone-900 hover:bg-orange-600 dark:bg-white dark:text-stone-900" : "bg-red-600 hover:bg-red-700"}`}>{confirming.action === "approve" ? "Approve recipe" : "Reject recipe"}</button></div>
+            <div className="mt-6 flex justify-end gap-2"><button type="button" onClick={() => setConfirming(null)} className="rounded-xl border border-stone-200 px-4 py-2.5 text-sm font-semibold text-stone-600 dark:border-stone-700 dark:text-stone-300">{t("Cancel")}</button><button type="button" onClick={() => void moderateRecipe()} className={`rounded-xl px-4 py-2.5 text-sm font-semibold text-white ${confirming.action === "approve" ? "bg-stone-900 hover:bg-orange-600 dark:bg-white dark:text-stone-900" : "bg-red-600 hover:bg-red-700"}`}>{confirming.action === "approve" ? "Approve recipe" : "Reject recipe"}</button></div>
           </div>
         </div>
       )}

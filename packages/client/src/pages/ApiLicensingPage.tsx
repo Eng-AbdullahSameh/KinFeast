@@ -201,15 +201,24 @@ export default function ApiLicensingPage() {
   const t = content[isArabic ? "ar" : "en"];
 
   const [apiSample, setApiSample] = useState("");
+  const [apiSampleFailed, setApiSampleFailed] = useState(false);
 
   useEffect(() => {
-    const base =
-      import.meta.env.VITE_API_URL ?? "https://kinfeast-backend.vercel.app/api";
+    // VITE_API_URL already ends in /api and may carry a trailing slash. Left in
+    // place it built .../api//public/recipes, which answers with a 308 that the
+    // browser cannot read across origins, so the sample never loaded.
+    const base = (
+      import.meta.env.VITE_API_URL ?? "https://kinfeast-backend.vercel.app/api"
+    ).replace(/\/+$/, "");
 
     let active = true;
 
     fetch(`${base}/public/recipes?limit=1`)
-      .then((response) => response.json())
+      .then((response) => {
+        if (!response.ok) throw new Error(String(response.status));
+
+        return response.json();
+      })
       .then((data) => {
         if (!active) return;
 
@@ -226,7 +235,10 @@ export default function ApiLicensingPage() {
         );
       })
       .catch(() => {
-        if (active) setApiSample("");
+        if (!active) return;
+
+        setApiSampleFailed(true);
+        setApiSample("");
       });
 
     return () => {
@@ -350,7 +362,13 @@ export default function ApiLicensingPage() {
                   </pre>
                 ) : (
                   <p className="mt-2 text-xs text-stone-500 dark:text-stone-400">
-                    {isArabic ? "جارٍ التحميل..." : "Loading..."}
+                    {apiSampleFailed
+                      ? isArabic
+                        ? "تعذّر تحميل النموذج الآن. يمكنك تجربة الطلب مباشرة من أدواتك."
+                        : "The sample could not be loaded just now. You can still call the endpoint from your own tools."
+                      : isArabic
+                        ? "جارٍ التحميل..."
+                        : "Loading..."}
                   </p>
                 )}
               </div>

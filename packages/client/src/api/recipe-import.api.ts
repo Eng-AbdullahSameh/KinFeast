@@ -47,12 +47,21 @@ export class RecipeImportError extends Error {
   }
 }
 
+/**
+ * The server gives the model up to 45 seconds to answer, so the request is
+ * given room for that plus the round trip. A cap matters: without one a stuck
+ * import left the form spinning on "Reading..." with no error, ever.
+ */
+const IMPORT_TIMEOUT_MS = 120_000;
+
 const post = async (
   path: string,
   body: Record<string, unknown>,
 ): Promise<RecipeImportResult> => {
   try {
-    const response = await apiClient.post<ImportResponse>(path, body);
+    const response = await apiClient.post<ImportResponse>(path, body, {
+      timeout: IMPORT_TIMEOUT_MS,
+    });
 
     if (!response.data.success || !response.data.recipe) {
       throw new RecipeImportError(
@@ -70,6 +79,13 @@ const post = async (
     if (error instanceof RecipeImportError) throw error;
 
     if (axios.isAxiosError(error)) {
+      if (error.code === "ECONNABORTED" || error.code === "ETIMEDOUT") {
+        throw new RecipeImportError(
+          "IMPORT_TIMEOUT",
+          "The import took too long to answer.",
+        );
+      }
+
       const data = error.response?.data as ImportResponse | undefined;
 
       throw new RecipeImportError(

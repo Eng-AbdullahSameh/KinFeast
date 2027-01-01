@@ -9,11 +9,16 @@ import "./index.css";
 import App from "./App.tsx";
 
 // Start fetching recipe data before React initializes the route.
+//
+// `/recipes/new` is the recipe editor, not a recipe: prefetching it asked the
+// API for a recipe called "new" and got a 404 on every editor load.
+const RESERVED_RECIPE_SEGMENTS = new Set(["new"]);
+
 const recipeMatch = window.location.pathname.match(
   /^\/recipes\/([^/]+)\/?$/,
 );
 
-if (recipeMatch) {
+if (recipeMatch && !RESERVED_RECIPE_SEGMENTS.has(recipeMatch[1])) {
   try {
     prefetchRecipeBySlug(
       decodeURIComponent(recipeMatch[1]),

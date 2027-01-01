@@ -109,6 +109,8 @@ export const recipeForm = {
     "AI recipe import is not available right now. Try again a little later.",
   importError:
     "We couldn't build a recipe from this. Try another page, video or text.",
+  importTextTimeout:
+    "The import took too long and stopped. Try again in a moment.",
   importUrlLabel: "YouTube video link",
   importUrlPlaceholder: "https://www.youtube.com/watch?v=...",
   importButton: "Extract the recipe",

@@ -1,20 +1,27 @@
 import {
   BookOpen,
+  Check,
   ChevronLeft,
   ChevronRight,
   Clock3,
+  Eye,
+  LoaderCircle,
   Search,
+  X,
 } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 
 import {
+  approveAdminRecipe,
   getAdminRecipeFilters,
   getAdminRecipes,
+  rejectAdminRecipe,
   type AdminRecipe,
   type AdminRecipeFilter,
 } from "../../api/admin.api";
 import { useDocumentTitle } from "../../hooks/useDocumentTitle";
 import { formatCount } from "../../utils/formatCount";
+import { useAdminText } from "../../i18n/admin";
 
 const PAGE_SIZE = 12;
 
@@ -65,7 +72,8 @@ const getStatusLabel = (status: string) =>
   status.charAt(0).toUpperCase() + status.slice(1);
 
 export default function AdminRecipesPage() {
-  useDocumentTitle("Recipes Controller");
+  const t = useAdminText();
+  useDocumentTitle(t("Recipes Controller"));
 
   const [recipes, setRecipes] = useState<AdminRecipe[]>([]);
   const [categories, setCategories] = useState<AdminRecipeFilter[]>([]);
@@ -86,6 +94,41 @@ export default function AdminRecipesPage() {
   const [filtersLoading, setFiltersLoading] = useState(true);
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const [_error, setError] = useState("");
+
+  const [selectedRecipe, setSelectedRecipe] = useState<AdminRecipe | null>(
+    null,
+  );
+  const [moderatingId, setModeratingId] = useState<string | null>(null);
+  const [actionError, setActionError] = useState("");
+
+  /** Approve or reject from the table, then reload so the row shows the truth. */
+  const moderate = async (
+    recipe: AdminRecipe,
+    action: "approve" | "reject",
+  ) => {
+    setModeratingId(recipe.id);
+    setActionError("");
+
+    try {
+      const result =
+        action === "approve"
+          ? await approveAdminRecipe(recipe.id)
+          : await rejectAdminRecipe(recipe.id);
+
+      if (!result.success) {
+        throw new Error(result.message || "The recipe was not updated.");
+      }
+
+      setSelectedRecipe(null);
+      await loadRecipes();
+    } catch (err) {
+      setActionError(
+        err instanceof Error ? err.message : "The recipe was not updated.",
+      );
+    } finally {
+      setModeratingId(null);
+    }
+  };
 
   useEffect(() => {
       window.scrollTo({ top: 0, behavior: "smooth" });
@@ -187,17 +230,17 @@ export default function AdminRecipesPage() {
         <section className="mb-8">
           <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-orange-200 bg-orange-50 px-3 py-1.5 text-xs font-semibold text-orange-700 dark:border-orange-900/60 dark:bg-orange-950/30 dark:text-orange-300">
             <BookOpen size={14} />
-            Recipe management
+            {t("Recipe management")}
           </div>
 
           <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
             <div>
               <h1 className="text-2xl font-bold tracking-tight text-stone-950 dark:text-white sm:text-3xl">
-                Recipes
+                {t("Recipes")}
               </h1>
 
               <p className="mt-2 max-w-2xl text-sm text-stone-600 dark:text-stone-400">
-                Browse and manage recipes across the KinFeast platform.
+                {t("Browse and manage recipes across the KinFeast platform.")}
               </p>
             </div>
 
@@ -220,7 +263,7 @@ export default function AdminRecipesPage() {
               <input
                 value={search}
                 onChange={(event) => setSearch(event.target.value)}
-                placeholder="Search recipes or chefs..."
+                placeholder={t("Search recipes or chefs...")}
                 className="w-full rounded-2xl border border-stone-200 bg-stone-50 py-3 pl-11 pr-4 text-sm text-stone-900 outline-none transition focus:border-orange-400 focus:ring-2 focus:ring-orange-500/10 dark:border-stone-700 dark:bg-stone-950 dark:text-white"
               />
             </div>
@@ -233,7 +276,7 @@ export default function AdminRecipesPage() {
             >
               {statusOptions.map((option) => (
                 <option key={option.value} value={option.value}>
-                  {option.label}
+                  {t(option.label)}
                 </option>
               ))}
             </select>
@@ -245,7 +288,7 @@ export default function AdminRecipesPage() {
               disabled={filtersLoading}
               className="w-full rounded-2xl border border-stone-200 bg-stone-50 px-4 py-3 text-sm text-stone-900 outline-none transition focus:border-orange-400 focus:ring-2 focus:ring-orange-500/10 disabled:cursor-not-allowed disabled:opacity-60 dark:border-stone-700 dark:bg-stone-950 dark:text-white"
             >
-              <option value="">All categories</option>
+              <option value="">{t("All categories")}</option>
 
               {categories.map((item) => (
                 <option key={item.id} value={item.slug}>
@@ -261,7 +304,7 @@ export default function AdminRecipesPage() {
               disabled={filtersLoading}
               className="w-full rounded-2xl border border-stone-200 bg-stone-50 px-4 py-3 text-sm text-stone-900 outline-none transition focus:border-orange-400 focus:ring-2 focus:ring-orange-500/10 disabled:cursor-not-allowed disabled:opacity-60 dark:border-stone-700 dark:bg-stone-950 dark:text-white"
             >
-              <option value="">All cuisines</option>
+              <option value="">{t("All cuisines")}</option>
 
               {cuisines.map((item) => (
                 <option key={item.id} value={item.id}>
@@ -277,7 +320,7 @@ export default function AdminRecipesPage() {
                 onClick={clearFilters}
                 className="rounded-2xl px-4 py-3 text-sm font-semibold text-stone-600 transition hover:bg-stone-100 hover:text-stone-900 dark:text-stone-300 dark:hover:bg-stone-800 dark:hover:text-white"
               >
-                Clear
+                {t("Clear")}
               </button>
             ) : (
               <div />
@@ -292,27 +335,31 @@ export default function AdminRecipesPage() {
               <thead>
                 <tr className="border-b border-stone-200 bg-stone-50 text-left dark:border-stone-800 dark:bg-stone-950">
                   <th className="px-6 py-4 text-[10px] font-bold uppercase tracking-[0.14em] text-stone-500 dark:text-stone-400">
-                    Recipe
+                    {t("Recipe")}
                   </th>
 
                   <th className="px-4 py-4 text-[10px] font-bold uppercase tracking-[0.14em] text-stone-500 dark:text-stone-400">
-                    Chef
+                    {t("Chef")}
                   </th>
 
                   <th className="px-4 py-4 text-[10px] font-bold uppercase tracking-[0.14em] text-stone-500 dark:text-stone-400">
-                    Category
+                    {t("Category")}
                   </th>
 
                   <th className="px-4 py-4 text-[10px] font-bold uppercase tracking-[0.14em] text-stone-500 dark:text-stone-400">
-                    Cuisine
+                    {t("Cuisine")}
                   </th>
 
                   <th className="px-4 py-4 text-[10px] font-bold uppercase tracking-[0.14em] text-stone-500 dark:text-stone-400">
-                    Status
+                    {t("Status")}
                   </th>
 
                   <th className="px-4 py-4 text-[10px] font-bold uppercase tracking-[0.14em] text-stone-500 dark:text-stone-400">
-                    Created
+                    {t("Created")}
+                  </th>
+
+                  <th className="px-4 py-4 text-end text-[10px] font-bold uppercase tracking-[0.14em] text-stone-500 dark:text-stone-400">
+                    {t("Actions")}
                   </th>
                 </tr>
               </thead>
@@ -409,7 +456,7 @@ export default function AdminRecipesPage() {
                             statusClasses[recipe.status]
                           }`}
                         >
-                          {getStatusLabel(recipe.status)}
+                          {t(getStatusLabel(recipe.status))}
                         </span>
                       </td>
 
@@ -417,22 +464,65 @@ export default function AdminRecipesPage() {
                       <td className="px-4 py-5 text-sm text-stone-500 dark:text-stone-400">
                         {formatDate(recipe.created_at)}
                       </td>
+
+                      {/* Actions */}
+                      <td className="px-4 py-5">
+                        <div className="flex items-center justify-end gap-2">
+                          <button
+                            type="button"
+                            onClick={() => setSelectedRecipe(recipe)}
+                            aria-label={`Open ${recipe.title}`}
+                            className="inline-flex items-center gap-1 rounded-xl border border-stone-200 px-3 py-2 text-xs font-semibold text-stone-700 transition hover:border-orange-300 hover:text-orange-700 dark:border-stone-700 dark:text-stone-200"
+                          >
+                            <Eye size={14} />
+                            {t("Open")}
+                          </button>
+
+                          {recipe.status === "pending" && (
+                            <>
+                              <button
+                                type="button"
+                                onClick={() => void moderate(recipe, "approve")}
+                                disabled={moderatingId === recipe.id}
+                                className="inline-flex items-center gap-1 rounded-xl bg-emerald-600 px-3 py-2 text-xs font-semibold text-white transition hover:bg-emerald-700 disabled:opacity-60"
+                              >
+                                {moderatingId === recipe.id ? (
+                                  <LoaderCircle size={14} className="animate-spin" />
+                                ) : (
+                                  <Check size={14} />
+                                )}
+                                Approve
+                              </button>
+
+                              <button
+                                type="button"
+                                onClick={() => void moderate(recipe, "reject")}
+                                disabled={moderatingId === recipe.id}
+                                className="inline-flex items-center gap-1 rounded-xl border border-stone-200 px-3 py-2 text-xs font-semibold text-stone-700 transition hover:border-rose-300 hover:text-rose-700 disabled:opacity-60 dark:border-stone-700 dark:text-stone-200"
+                              >
+                                <X size={14} />
+                                {t("Reject")}
+                              </button>
+                            </>
+                          )}
+                        </div>
+                      </td>
                     </tr>
                   ))
                 ) : (
                   <tr>
-                    <td colSpan={6} className="px-6 py-16 text-center">
+                    <td colSpan={7} className="px-6 py-16 text-center">
                       <BookOpen
                         size={38}
                         className="mx-auto text-stone-300 dark:text-stone-700"
                       />
 
                       <p className="mt-4 font-semibold text-stone-900 dark:text-white">
-                        No recipes found
+                        {t("No recipes found")}
                       </p>
 
                       <p className="mt-1 text-sm text-stone-500 dark:text-stone-400">
-                        Try changing your search or filters.
+                        {t("Try changing your search or filters.")}
                       </p>
                     </td>
                   </tr>
@@ -482,7 +572,7 @@ export default function AdminRecipesPage() {
                       statusClasses[recipe.status]
                     }`}
                   >
-                    {getStatusLabel(recipe.status)}
+                    {t(getStatusLabel(recipe.status))}
                   </span>
                 </div>
 
@@ -515,7 +605,7 @@ export default function AdminRecipesPage() {
                 <div className="mt-4 grid grid-cols-2 gap-3">
                   <div>
                     <p className="text-[10px] font-bold uppercase tracking-wider text-stone-400">
-                      Category
+                      {t("Category")}
                     </p>
 
                     <p className="mt-1 truncate text-sm font-medium text-stone-700 dark:text-stone-300">
@@ -525,7 +615,7 @@ export default function AdminRecipesPage() {
 
                   <div>
                     <p className="text-[10px] font-bold uppercase tracking-wider text-stone-400">
-                      Cuisine
+                      {t("Cuisine")}
                     </p>
 
                     <p className="mt-1 truncate text-sm font-medium text-stone-700 dark:text-stone-300">
@@ -535,7 +625,7 @@ export default function AdminRecipesPage() {
 
                   <div>
                     <p className="text-[10px] font-bold uppercase tracking-wider text-stone-400">
-                      Created
+                      {t("Created")}
                     </p>
 
                     <p className="mt-1 text-sm font-medium text-stone-700 dark:text-stone-300">
@@ -545,13 +635,52 @@ export default function AdminRecipesPage() {
 
                   <div>
                     <p className="text-[10px] font-bold uppercase tracking-wider text-stone-400">
-                      Status
+                      {t("Status")}
                     </p>
 
                     <p className="mt-1 text-sm font-medium text-stone-700 dark:text-stone-300">
-                      {getStatusLabel(recipe.status)}
+                      {t(getStatusLabel(recipe.status))}
                     </p>
                   </div>
+                </div>
+
+                <div className="mt-4 flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setSelectedRecipe(recipe)}
+                    className="inline-flex items-center gap-1 rounded-xl border border-stone-200 px-3 py-2 text-xs font-semibold text-stone-700 transition hover:border-orange-300 hover:text-orange-700 dark:border-stone-700 dark:text-stone-200"
+                  >
+                    <Eye size={14} />
+                    {t("Open")}
+                  </button>
+
+                  {recipe.status === "pending" && (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => void moderate(recipe, "approve")}
+                        disabled={moderatingId === recipe.id}
+                        className="inline-flex items-center gap-1 rounded-xl bg-emerald-600 px-3 py-2 text-xs font-semibold text-white transition hover:bg-emerald-700 disabled:opacity-60"
+                      >
+                        {moderatingId === recipe.id ? (
+                          <LoaderCircle size={14} className="animate-spin" />
+                        ) : (
+                          <Check size={14} />
+                        )}
+                        Approve
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => void moderate(recipe, "reject")}
+                        disabled={moderatingId === recipe.id}
+                        className="inline-flex items-center gap-1 rounded-xl border border-stone-200 px-3 py-2 text-xs font-semibold text-stone-700 transition hover:border-rose-300 hover:text-rose-700 disabled:opacity-60 dark:border-stone-700 dark:text-stone-200"
+                      >
+                        <X size={14} />
+                        {t("Reject")}
+                      </button>
+                    </>
+                  )}
                 </div>
               </article>
             ))
@@ -563,11 +692,11 @@ export default function AdminRecipesPage() {
               />
 
               <p className="mt-4 font-semibold text-stone-900 dark:text-white">
-                No recipes found
+                {t("No recipes found")}
               </p>
 
               <p className="mt-1 text-sm text-stone-500 dark:text-stone-400">
-                Try changing your search or filters.
+                {t("Try changing your search or filters.")}
               </p>
             </div>
           )}
@@ -586,7 +715,7 @@ export default function AdminRecipesPage() {
                 disabled={page <= 1}
                 onClick={() => setPage((current) => Math.max(1, current - 1))}
                 className="flex h-9 w-9 items-center justify-center rounded-xl border border-stone-200 text-stone-600 transition hover:bg-stone-50 disabled:cursor-not-allowed disabled:opacity-40 dark:border-stone-700 dark:text-stone-300 dark:hover:bg-stone-800"
-                aria-label="Previous page"
+                aria-label={t("Previous page")}
               >
                 <ChevronLeft size={18} />
               </button>
@@ -598,7 +727,7 @@ export default function AdminRecipesPage() {
                   setPage((current) => Math.min(totalPages, current + 1))
                 }
                 className="flex h-9 w-9 items-center justify-center rounded-xl border border-stone-200 text-stone-600 transition hover:bg-stone-50 disabled:cursor-not-allowed disabled:opacity-40 dark:border-stone-700 dark:text-stone-300 dark:hover:bg-stone-800"
-                aria-label="Next page"
+                aria-label={t("Next page")}
               >
                 <ChevronRight size={18} />
               </button>
@@ -606,6 +735,143 @@ export default function AdminRecipesPage() {
           </div>
         )}
       </div>
+
+      {/* One recipe, opened from a row or a card. */}
+      {selectedRecipe && (
+        <div
+          className="fixed inset-0 z-50 flex items-end justify-center bg-stone-950/50 p-4 backdrop-blur-sm sm:items-center"
+          role="presentation"
+          onClick={() => setSelectedRecipe(null)}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="admin-recipe-record-title"
+            onClick={(event) => event.stopPropagation()}
+            className="max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-3xl border border-stone-200 bg-white shadow-xl dark:border-stone-800 dark:bg-stone-900"
+          >
+            <div className="flex items-start justify-between gap-4 border-b border-stone-100 px-6 py-5 dark:border-stone-800">
+              <div className="min-w-0">
+                <h2
+                  id="admin-recipe-record-title"
+                  className="text-lg font-bold text-stone-950 dark:text-white"
+                >
+                  {selectedRecipe.title}
+                </h2>
+
+                <p className="mt-1 text-sm text-stone-500 dark:text-stone-400">
+                  {selectedRecipe.author_name} · {selectedRecipe.author_email}
+                </p>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setSelectedRecipe(null)}
+                aria-label={t("Close")}
+                className="rounded-full p-2 text-stone-500 transition hover:bg-stone-100 hover:text-stone-900 dark:hover:bg-stone-800 dark:hover:text-white"
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            <div className="space-y-4 px-6 py-5">
+              {selectedRecipe.recipe_image && (
+                <img
+                  src={selectedRecipe.recipe_image}
+                  alt=""
+                  className="h-40 w-full rounded-2xl object-cover"
+                />
+              )}
+
+              <div className="flex flex-wrap items-center gap-2">
+                <span
+                  className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${
+                    statusClasses[selectedRecipe.status]
+                  }`}
+                >
+                  {t(getStatusLabel(selectedRecipe.status))}
+                </span>
+
+                <span className="inline-flex rounded-full bg-orange-50 px-2.5 py-1 text-xs font-semibold text-orange-700 dark:bg-orange-500/10 dark:text-orange-300">
+                  {selectedRecipe.category_name}
+                </span>
+
+                {selectedRecipe.cuisine_name && (
+                  <span className="inline-flex rounded-full bg-stone-100 px-2.5 py-1 text-xs font-semibold text-stone-700 dark:bg-stone-800 dark:text-stone-300">
+                    {selectedRecipe.cuisine_name}
+                  </span>
+                )}
+              </div>
+
+              {selectedRecipe.description && (
+                <p className="whitespace-pre-wrap text-sm text-stone-700 dark:text-stone-300">
+                  {selectedRecipe.description}
+                </p>
+              )}
+
+              <dl className="grid grid-cols-2 gap-3 text-sm">
+                <div>
+                  <dt className="text-stone-500 dark:text-stone-400">{t("Difficulty")}</dt>
+                  <dd className="font-medium text-stone-800 dark:text-stone-100">
+                    {selectedRecipe.difficulty || "—"}
+                  </dd>
+                </div>
+
+                <div>
+                  <dt className="text-stone-500 dark:text-stone-400">{t("Cooking time")}</dt>
+                  <dd className="font-medium text-stone-800 dark:text-stone-100">
+                    {formatCookingTime(selectedRecipe.cooking_time)}
+                  </dd>
+                </div>
+
+                <div>
+                  <dt className="text-stone-500 dark:text-stone-400">{t("Created")}</dt>
+                  <dd className="font-medium text-stone-800 dark:text-stone-100">
+                    {formatDate(selectedRecipe.created_at)}
+                  </dd>
+                </div>
+              </dl>
+
+              {actionError && (
+                <p
+                  role="alert"
+                  className="rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 dark:border-red-900/50 dark:bg-red-950/30 dark:text-red-300"
+                >
+                  {actionError}
+                </p>
+              )}
+
+              {selectedRecipe.status === "pending" && (
+                <div className="flex flex-wrap gap-2 border-t border-stone-100 pt-4 dark:border-stone-800">
+                  <button
+                    type="button"
+                    onClick={() => void moderate(selectedRecipe, "approve")}
+                    disabled={moderatingId === selectedRecipe.id}
+                    className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-emerald-700 disabled:opacity-60"
+                  >
+                    {moderatingId === selectedRecipe.id ? (
+                      <LoaderCircle size={15} className="animate-spin" />
+                    ) : (
+                      <Check size={15} />
+                    )}
+                    Approve
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => void moderate(selectedRecipe, "reject")}
+                    disabled={moderatingId === selectedRecipe.id}
+                    className="inline-flex items-center gap-2 rounded-xl border border-stone-200 px-4 py-2.5 text-sm font-semibold text-stone-700 transition hover:border-rose-300 hover:text-rose-700 disabled:opacity-60 dark:border-stone-700 dark:text-stone-200"
+                  >
+                    <X size={15} />
+                    {t("Reject")}
+                  </button>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
     </main>
   );
 }

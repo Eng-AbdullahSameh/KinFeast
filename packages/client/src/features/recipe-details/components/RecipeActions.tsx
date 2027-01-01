@@ -41,6 +41,9 @@ export function RecipeActions({
         variant={isFavorited ? "primary" : "secondary"}
         onClick={onFavorite}
         disabled={isActionLoading}
+        // A toggle: screen readers need to hear whether the recipe is saved,
+        // not just read the label that changes.
+        aria-pressed={isFavorited}
         leftIcon={
           <Bookmark
             size={18}
@@ -55,6 +58,7 @@ export function RecipeActions({
         variant={isLiked ? "danger" : "secondary"}
         onClick={onLike}
         disabled={isActionLoading}
+        aria-pressed={isLiked}
         leftIcon={
           <Heart size={18} className={isLiked ? "fill-current" : ""} />
         }

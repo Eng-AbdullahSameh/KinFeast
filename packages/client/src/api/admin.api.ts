@@ -502,8 +502,12 @@ export const getAdminModerationQueue = async ({
 };
 
 export const getAdminAnalytics = async (): Promise<AdminAnalytics> => {
-  const response =
-    await apiClient.get<AdminAnalyticsResponse>("/admin/analytics");
+  const response = await apiClient.get<AdminAnalyticsResponse>(
+    "/admin/analytics",
+    // The endpoint joins every view, like and review; without a cap a slow
+    // answer left the page on its skeletons forever with nothing to show.
+    { timeout: 90_000 },
+  );
   if (!response.data.success || !response.data.analytics) {
     throw new Error(response.data.message || "Unable to load admin analytics.");
   }

@@ -272,14 +272,13 @@ function Navbar() {
             <div
               ref={profileRef}
               className="relative hidden sm:block"
-              onMouseEnter={() => setIsProfileOpen(true)}
-              onMouseLeave={() => setIsProfileOpen(false)}
             >
               <button
                 type="button"
                 onClick={() => setIsProfileOpen((current) => !current)}
                 aria-label={t.profile}
                 aria-expanded={isProfileOpen}
+                aria-haspopup="true"
                 className="flex h-11 w-11 items-center justify-center overflow-hidden rounded-full border border-stone-200 bg-white text-stone-700 transition-all duration-200 hover:border-orange-300 hover:bg-orange-50 hover:text-orange-600 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-200 dark:hover:border-orange-500/50 dark:hover:bg-orange-500/10 dark:hover:text-orange-400"
               >
                 {user.profile_image ? (
@@ -294,13 +293,13 @@ function Navbar() {
               </button>
 
               <div
-                className={`absolute right-0 top-full pt-2 transition-all duration-200 ${
+                className={`absolute end-0 top-full pt-2 transition-all duration-200 ${
                   isProfileOpen
                     ? "visible translate-y-0 opacity-100"
                     : "invisible -translate-y-1 opacity-0"
                 }`}
               >
-                <div className="w-72 overflow-hidden rounded-2xl border border-stone-200 bg-white p-2 shadow-xl dark:border-stone-700 dark:bg-stone-900">
+                <div className="w-72 max-w-[calc(100vw-2rem)] overflow-hidden rounded-2xl border border-stone-200 bg-white p-2 shadow-xl dark:border-stone-700 dark:bg-stone-900">
                   {/* Account Info */}
                   <div className="flex items-center gap-3 rounded-xl px-3 py-3">
                     <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-orange-500/10 text-orange-600 dark:bg-orange-400/10 dark:text-orange-400">

@@ -383,7 +383,9 @@ function RecipeFormPage() {
                   ? t.importRateLimited
                   : code === "NO_CAPTIONS"
                     ? t.importNoCaptions
-                    : t.importError,
+                    : code === "IMPORT_TIMEOUT"
+                      ? t.importTextTimeout
+                      : t.importError,
       );
     } finally {
       setImportingKind(null);
@@ -980,6 +982,7 @@ function RecipeFormPage() {
                   onChange={(event) => setImportText(event.target.value)}
                   placeholder={t.importTextPlaceholder}
                   rows={5}
+                  dir="auto"
                   disabled={importingKind !== null}
                   className={`${inputClass} mt-2 resize-y`}
                 />
@@ -1062,6 +1065,7 @@ function RecipeFormPage() {
                   value={title}
                   onChange={(event) => setTitle(event.target.value)}
                   placeholder={t.titlePlaceholder}
+                  dir="auto"
                   className={inputClass}
                 />
               </div>
@@ -1077,6 +1081,7 @@ function RecipeFormPage() {
                   onChange={(event) => setDescription(event.target.value)}
                   placeholder={t.descriptionPlaceholder}
                   rows={3}
+                  dir="auto"
                   className={`${inputClass} resize-none`}
                 />
               </div>
@@ -1284,6 +1289,7 @@ function RecipeFormPage() {
                     }
                     placeholder={t.ingredientNamePlaceholder}
                     aria-label={t.ingredientName}
+                    dir="auto"
                     className={`${inputClass} sm:flex-1`}
                   />
 
@@ -1295,6 +1301,7 @@ function RecipeFormPage() {
                     }
                     placeholder={t.ingredientQuantityPlaceholder}
                     aria-label={t.ingredientQuantity}
+                    dir="auto"
                     className={`${inputClass} sm:w-48`}
                   />
 
@@ -1344,6 +1351,7 @@ function RecipeFormPage() {
                 onChange={(event) => setInstructions(event.target.value)}
                 placeholder={t.instructionsPlaceholder}
                 rows={8}
+                dir="auto"
                 className={`${inputClass} resize-y font-mono text-[13px] leading-6`}
               />
 

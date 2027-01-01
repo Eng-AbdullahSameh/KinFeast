@@ -14,6 +14,7 @@ import {
 } from "../../api/admin.api";
 import { useDocumentTitle } from "../../hooks/useDocumentTitle";
 import { formatCount } from "../../utils/formatCount";
+import { useAdminText } from "../../i18n/admin";
 
 function formatDate(date: string) {
   return new Intl.DateTimeFormat(undefined, {
@@ -42,7 +43,8 @@ function ChefAvatar({ chef }: { chef: AdminChef }) {
 }
 
 function AdminChefsPage() {
-  useDocumentTitle("Chefs Controller");
+  const t = useAdminText();
+  useDocumentTitle(t("Chefs Controller"));
 
   const [chefs, setChefs] = useState<AdminChef[]>([]);
   const [search, setSearch] = useState("");
@@ -106,22 +108,22 @@ function AdminChefsPage() {
         <section className="mb-8">
           <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-orange-200 bg-orange-50 px-3 py-1.5 text-xs font-semibold text-orange-700 dark:border-orange-900/60 dark:bg-orange-950/30 dark:text-orange-300">
             <ChefHat size={14} />
-            Chef management
+            {t("Chef management")}
           </div>
 
           <h1 className="text-2xl font-bold tracking-tight text-stone-950 dark:text-white sm:text-3xl">
-            Chefs
+            {t("Chefs")}
           </h1>
 
           <p className="mt-2 max-w-2xl text-sm text-stone-600 dark:text-stone-400">
-            Browse the chefs who create and publish recipes across KinFeast.
+            {t("Browse the chefs who create and publish recipes across KinFeast.")}
           </p>
         </section>
 
         {/* Search */}
         <section className="mb-6 rounded-2xl border border-stone-200 bg-white p-4 shadow-sm dark:border-stone-800 dark:bg-stone-900 sm:p-5">
           <label className="relative block">
-            <span className="sr-only">Search chefs</span>
+            <span className="sr-only">{t("Search chefs")}</span>
 
             <Search
               size={18}
@@ -134,7 +136,7 @@ function AdminChefsPage() {
               onChange={(event) =>
                 handleSearchChange(event.target.value)
               }
-              placeholder="Search by chef name or email..."
+              placeholder={t("Search by chef name or email...")}
               className="w-full rounded-2xl border border-stone-200 bg-stone-50 py-3 pl-11 pr-4 text-sm text-stone-900 outline-none transition focus:border-orange-400 focus:ring-2 focus:ring-orange-500/10 dark:border-stone-700 dark:bg-stone-950 dark:text-white"
             />
           </label>
@@ -150,12 +152,12 @@ function AdminChefsPage() {
         <section className="overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-sm dark:border-stone-800 dark:bg-stone-900">
           <div className="hidden lg:block">
             <div className="grid grid-cols-[2fr_0.8fr_0.8fr_0.8fr_0.8fr_1fr] border-b border-stone-200 bg-stone-50 px-6 py-4 text-[10px] font-bold uppercase tracking-[0.14em] text-stone-500 dark:border-stone-800 dark:bg-stone-950 dark:text-stone-400">
-              <span>Chef</span>
-              <span>Recipes</span>
-              <span>Published</span>
-              <span>Pending</span>
-              <span>Followers</span>
-              <span>Joined</span>
+              <span>{t("Chef")}</span>
+              <span>{t("Recipes")}</span>
+              <span>{t("Published")}</span>
+              <span>{t("Pending")}</span>
+              <span>{t("Followers")}</span>
+              <span>{t("Joined")}</span>
             </div>
 
             {isLoading ? (
@@ -182,7 +184,7 @@ function AdminChefsPage() {
                 />
 
                 <p className="mt-4 font-semibold text-stone-900 dark:text-white">
-                  No chefs found
+                  {t("No chefs found")}
                 </p>
 
                 <p className="mt-1 text-sm text-stone-500 dark:text-stone-400">
@@ -258,7 +260,7 @@ function AdminChefsPage() {
                 />
 
                 <p className="mt-4 font-semibold text-stone-900 dark:text-white">
-                  No chefs found
+                  {t("No chefs found")}
                 </p>
 
                 <p className="mt-1 text-sm text-stone-500 dark:text-stone-400">
@@ -295,7 +297,7 @@ function AdminChefsPage() {
                     <div className="mt-5 grid grid-cols-2 gap-2">
                       <div className="rounded-xl bg-stone-50 p-3 dark:bg-stone-950">
                         <p className="text-[10px] font-bold uppercase tracking-wide text-stone-400">
-                          Recipes
+                          {t("Recipes")}
                         </p>
 
                         <p className="mt-1 text-lg font-bold text-stone-900 dark:text-white">
@@ -305,7 +307,7 @@ function AdminChefsPage() {
 
                       <div className="rounded-xl bg-stone-50 p-3 dark:bg-stone-950">
                         <p className="text-[10px] font-bold uppercase tracking-wide text-stone-400">
-                          Followers
+                          {t("Followers")}
                         </p>
 
                         <p className="mt-1 text-lg font-bold text-stone-900 dark:text-white">
@@ -315,7 +317,7 @@ function AdminChefsPage() {
 
                       <div className="rounded-xl bg-emerald-500/5 p-3">
                         <p className="text-[10px] font-bold uppercase tracking-wide text-emerald-600 dark:text-emerald-400">
-                          Published
+                          {t("Published")}
                         </p>
 
                         <p className="mt-1 text-lg font-bold text-emerald-700 dark:text-emerald-300">
@@ -325,7 +327,7 @@ function AdminChefsPage() {
 
                       <div className="rounded-xl bg-amber-500/5 p-3">
                         <p className="text-[10px] font-bold uppercase tracking-wide text-amber-600 dark:text-amber-400">
-                          Pending
+                          {t("Pending")}
                         </p>
 
                         <p className="mt-1 text-lg font-bold text-amber-700 dark:text-amber-300">
@@ -362,7 +364,7 @@ function AdminChefsPage() {
                   className="inline-flex items-center gap-1 rounded-lg border border-stone-200 px-3 py-2 text-xs font-semibold text-stone-600 transition hover:border-orange-300 hover:text-orange-600 disabled:cursor-not-allowed disabled:opacity-40 dark:border-stone-700 dark:text-stone-300"
                 >
                   <ChevronLeft size={14} />
-                  Previous
+                  {t("Previous")}
                 </button>
 
                 <button
@@ -375,7 +377,7 @@ function AdminChefsPage() {
                   }
                   className="inline-flex items-center gap-1 rounded-lg border border-stone-200 px-3 py-2 text-xs font-semibold text-stone-600 transition hover:border-orange-300 hover:text-orange-600 disabled:cursor-not-allowed disabled:opacity-40 dark:border-stone-700 dark:text-stone-300"
                 >
-                  Next
+                  {t("Next")}
                   <ChevronRight size={14} />
                 </button>
               </div>

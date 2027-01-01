@@ -9,6 +9,7 @@ import {
   type ReviewReportStatus,
 } from "../../api/admin.api";
 import { useDocumentTitle } from "../../hooks/useDocumentTitle";
+import { useAdminText } from "../../i18n/admin";
 
 const FILTERS: { id: ReviewReportStatus | ""; label: string }[] = [
   { id: "", label: "All" },
@@ -34,7 +35,8 @@ const formatDate = (value: string) =>
   }).format(new Date(value));
 
 function AdminReportsPage() {
-  useDocumentTitle("Review reports");
+  const t = useAdminText();
+  useDocumentTitle(t("Review reports"));
 
   const [filter, setFilter] = useState<ReviewReportStatus | "">("open");
   const [reports, setReports] = useState<AdminReviewReport[]>([]);
@@ -91,15 +93,15 @@ function AdminReportsPage() {
         <div>
           <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-orange-200 bg-orange-50 px-3 py-1.5 text-xs font-semibold text-orange-700 dark:border-orange-900/60 dark:bg-orange-950/30 dark:text-orange-300">
             <Flag size={14} />
-            Moderation
+            {t("Moderation")}
           </div>
 
           <h1 className="text-2xl font-bold tracking-tight text-stone-950 dark:text-white sm:text-3xl">
-            Review reports
+            {t("Review reports")}
           </h1>
 
           <p className="mt-2 max-w-2xl text-sm text-stone-600 dark:text-stone-400">
-            Reviews people flagged, with the review itself so you can judge it.
+            {t("Reviews people flagged, with the review itself so you can judge it.")}
           </p>
         </div>
 
@@ -121,7 +123,7 @@ function AdminReportsPage() {
                 : "border-stone-200 bg-white text-stone-600 hover:border-orange-300 hover:text-orange-700 dark:border-stone-800 dark:bg-stone-900 dark:text-stone-300"
             }`}
           >
-            {item.label}
+            {t(item.label)}
             {item.id ? (
               <span className="ml-2 text-xs opacity-70">{counts[item.id] ?? 0}</span>
             ) : null}
@@ -141,18 +143,18 @@ function AdminReportsPage() {
       {isLoading ? (
         <div className="flex items-center gap-3 rounded-3xl border border-stone-200 bg-white p-8 text-sm text-stone-600 dark:border-stone-800 dark:bg-stone-900 dark:text-stone-300">
           <LoaderCircle size={18} className="animate-spin" />
-          Loading reports...
+          {t("Loading reports...")}
         </div>
       ) : reports.length === 0 ? (
         <div className="rounded-3xl border border-dashed border-stone-300 bg-white p-10 text-center dark:border-stone-700 dark:bg-stone-900">
           <Flag size={26} className="mx-auto text-stone-400" />
 
           <p className="mt-3 font-semibold text-stone-900 dark:text-white">
-            Nothing reported
+            {t("Nothing reported")}
           </p>
 
           <p className="mt-1 text-sm text-stone-500 dark:text-stone-400">
-            Reports from recipe pages land here.
+            {t("Reports from recipe pages land here.")}
           </p>
         </div>
       ) : (
@@ -216,7 +218,7 @@ function AdminReportsPage() {
                   onClick={() => void setStatus(report.id, "reviewed")}
                   className="rounded-xl bg-orange-700 px-4 py-2 text-sm font-semibold text-white transition hover:bg-orange-800 disabled:opacity-60"
                 >
-                  Mark reviewed
+                  {t("Mark reviewed")}
                 </button>
 
                 <button
@@ -225,7 +227,7 @@ function AdminReportsPage() {
                   onClick={() => void setStatus(report.id, "dismissed")}
                   className="rounded-xl border border-stone-200 px-4 py-2 text-sm font-semibold text-stone-700 transition hover:border-orange-300 hover:text-orange-700 disabled:opacity-60 dark:border-stone-700 dark:text-stone-200"
                 >
-                  Dismiss
+                  {t("Dismiss")}
                 </button>
               </div>
             </li>

@@ -29,6 +29,7 @@ import { getAdminAnalytics, type AdminAnalytics } from "../../api/admin.api";
 import { Link } from "react-router-dom";
 import { useDocumentTitle } from "../../hooks/useDocumentTitle";
 import { formatCount } from "../../utils/formatCount";
+import { useAdminText } from "../../i18n/admin";
 
 const num = (n: number) => formatCount(n);
 
@@ -132,6 +133,7 @@ function Panel({
 }
 
 function Empty() {
+  const t = useAdminText();
   return (
     <div className="flex h-full min-h-[260px] items-center justify-center px-6 text-center">
       <div>
@@ -141,11 +143,11 @@ function Empty() {
         />
 
         <p className="mt-3 text-sm font-semibold text-stone-700 dark:text-stone-300">
-          No data yet
+          {t("No data yet")}
         </p>
 
         <p className="mt-1 text-xs text-stone-400">
-          Analytics will fill in as KinFeast grows.
+          {t("Analytics will fill in as KinFeast grows.")}
         </p>
       </div>
     </div>
@@ -153,7 +155,8 @@ function Empty() {
 }
 
 function AdminAnalyticsPage() {
-  useDocumentTitle("Analytics");
+  const t = useAdminText();
+  useDocumentTitle(t("Analytics"));
 
   const [a, setA] = useState<AdminAnalytics | null>(null);
   const [loading, setLoading] = useState(true);
@@ -255,16 +258,17 @@ function AdminAnalyticsPage() {
           <div>
             <div className="mb-2 flex items-center gap-2 text-xs font-bold uppercase tracking-[0.15em] text-orange-600 dark:text-orange-400">
               <BarChart3 size={14} />
-              Platform analytics
+              {t("Platform analytics")}
             </div>
 
             <h1 className="text-2xl font-bold tracking-tight text-stone-950 dark:text-white sm:text-3xl">
-              Analytics
+              {t("Analytics")}
             </h1>
 
             <p className="mt-1.5 max-w-2xl text-sm text-stone-500 dark:text-stone-400">
-              Understand recipe activity, audience growth, and what is happening
-              across KinFeast.
+              {t(
+                "Understand recipe activity, audience growth, and what is happening across KinFeast.",
+              )}
             </p>
           </div>
 
@@ -275,7 +279,7 @@ function AdminAnalyticsPage() {
             className="inline-flex items-center justify-center gap-2 self-start rounded-xl border border-stone-200 bg-white px-4 py-2.5 text-sm font-semibold text-stone-700 shadow-sm transition hover:border-orange-300 hover:text-orange-600 disabled:cursor-not-allowed disabled:opacity-60 dark:border-stone-800 dark:bg-stone-900 dark:text-stone-200 dark:hover:border-orange-700 dark:hover:text-orange-400 sm:self-auto"
           >
             <RefreshCw size={16} className={refreshing ? "animate-spin" : ""} />
-            Refresh
+            {t("Refresh")}
           </button>
         </section>
 
@@ -294,7 +298,7 @@ function AdminAnalyticsPage() {
                 className="block min-h-full rounded-2xl transition hover:-translate-y-0.5"
               >
                 <Stat
-                  label="Total users"
+                  label={t("Total users")}
                   value={a.overview.users}
                   icon={<Users size={20} />}
                   accent="orange"
@@ -306,7 +310,7 @@ function AdminAnalyticsPage() {
                 className="block min-h-full rounded-2xl transition hover:-translate-y-0.5"
               >
                 <Stat
-                  label="Chefs"
+                  label={t("Chefs")}
                   value={a.overview.chefs}
                   icon={<ChefHat size={20} />}
                   accent="blue"
@@ -318,7 +322,7 @@ function AdminAnalyticsPage() {
                 className="block min-h-full rounded-2xl transition hover:-translate-y-0.5"
               >
                 <Stat
-                  label="Published recipes"
+                  label={t("Published recipes")}
                   value={a.overview.publishedRecipes}
                   icon={<Utensils size={20} />}
                   accent="green"
@@ -330,7 +334,7 @@ function AdminAnalyticsPage() {
                 className="block min-h-full rounded-2xl transition hover:-translate-y-0.5"
               >
                 <Stat
-                  label="Recipe views"
+                  label={t("Recipe views")}
                   value={a.overview.views}
                   icon={<Eye size={20} />}
                   accent="amber"
@@ -341,8 +345,8 @@ function AdminAnalyticsPage() {
             <section className="mt-6 grid gap-6 xl:grid-cols-[1.7fr_1fr]">
               {/* Platform activity */}
               <Panel
-                title="Platform activity"
-                description="Daily views, recipes, and new users over the last 30 days."
+                title={t("Platform activity")}
+                description={t("Daily views, recipes, and new users over the last 30 days.")}
               >
                 {a.activity.some((x) => x.views || x.recipes || x.users) ? (
                   <div className="h-[340px] p-4 sm:h-[380px] sm:p-6">
@@ -446,8 +450,8 @@ function AdminAnalyticsPage() {
 
               {/* Recipe status */}
               <Panel
-                title="Recipe status"
-                description="Current distribution of recipes by moderation status."
+                title={t("Recipe status")}
+                description={t("Current distribution of recipes by moderation status.")}
               >
                 {a.recipeStatus.some((x) => x.count) ? (
                   <div className="h-[340px] p-4 sm:h-[380px] sm:p-6">
@@ -485,6 +489,7 @@ function AdminAnalyticsPage() {
                         <XAxis
                           dataKey="status"
                           type="category"
+                          tickFormatter={(value: string) => t(String(value))}
                           axisLine={false}
                           tickLine={false}
                           tick={{
@@ -525,8 +530,8 @@ function AdminAnalyticsPage() {
             <section className="mt-6 grid gap-6 lg:grid-cols-2">
               {/* Categories */}
               <Panel
-                title="Recipes by category"
-                description="Published recipes grouped by their category."
+                title={t("Recipes by category")}
+                description={t("Published recipes grouped by their category.")}
               >
                 {a.categories.some((x) => x.count) ? (
                   <div className="grid min-h-[440px] gap-2 p-6 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.2fr)] lg:items-center">
@@ -640,8 +645,8 @@ function AdminAnalyticsPage() {
 
               {/* Cuisine */}
               <Panel
-                title="Recipes by cuisine"
-                description="Published recipes grouped by cuisine."
+                title={t("Recipes by cuisine")}
+                description={t("Published recipes grouped by cuisine.")}
               >
                 {a.cuisines.some((x) => x.count) ? (
                   <div className="h-[440px] p-4 sm:p-6">
@@ -719,8 +724,8 @@ function AdminAnalyticsPage() {
             <section className="mt-6">
               
               <Panel
-                title="How users found KinFeast"
-                description="Where registered users said they heard about KinFeast."
+                title={t("How users found KinFeast")}
+                description={t("Where registered users said they heard about KinFeast.")}
               >
                 
                 {a.marketingSources.some((source) => source.count > 0) ? (
@@ -746,8 +751,8 @@ function AdminAnalyticsPage() {
                                 
                                 <p className="truncate text-sm font-semibold text-stone-800 dark:text-stone-200">
                                   
-                                  {formatMarketingSource(
-                                    source.source_key,
+                                  {t(
+                                    formatMarketingSource(source.source_key),
                                   )}
                                 </p>
                               </div>
@@ -778,7 +783,7 @@ function AdminAnalyticsPage() {
                       
                       <span className="text-xs font-medium text-stone-400">
                         
-                        Total attributed registrations
+                        {t("Total attributed registrations")}
                       </span>
                       <span className="text-sm font-bold text-stone-800 dark:text-stone-200">
                         
@@ -800,8 +805,8 @@ function AdminAnalyticsPage() {
             {/* Top recipes + chefs */}
             <section className="mt-6 grid gap-6 xl:grid-cols-2">
               <Panel
-                title="Top recipes"
-                description="Published recipes with the most recorded views."
+                title={t("Top recipes")}
+                description={t("Published recipes with the most recorded views.")}
               >
                 {a.topRecipes.length ? (
                   <div className="divide-y divide-stone-100 dark:divide-stone-800">
@@ -854,8 +859,8 @@ function AdminAnalyticsPage() {
               </Panel>
 
               <Panel
-                title="Top chefs"
-                description="Chefs with published recipes and audience reach."
+                title={t("Top chefs")}
+                description={t("Chefs with published recipes and audience reach.")}
               >
                 {a.topChefs.length ? (
                   <div className="divide-y divide-stone-100 dark:divide-stone-800">
@@ -896,7 +901,7 @@ function AdminAnalyticsPage() {
                           </p>
 
                           <p className="text-[10px] uppercase tracking-wider text-stone-400">
-                            recipes
+                            {t("recipes")}
                           </p>
                         </div>
                       </div>
@@ -912,7 +917,7 @@ function AdminAnalyticsPage() {
               <div className="rounded-2xl border border-stone-200 bg-white p-5 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md dark:border-stone-800 dark:bg-stone-900">
                 <div className="flex items-center gap-2 text-sm font-semibold text-stone-600 dark:text-stone-300">
                   <Heart size={17} />
-                  Likes
+                  {t("Likes")}
                 </div>
 
                 <p className="mt-3 text-2xl font-bold text-stone-950 dark:text-white">
@@ -923,7 +928,7 @@ function AdminAnalyticsPage() {
               <div className="rounded-2xl border border-stone-200 bg-white p-5 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md dark:border-stone-800 dark:bg-stone-900">
                 <div className="flex items-center gap-2 text-sm font-semibold text-stone-600 dark:text-stone-300">
                   <MessageSquare size={17} />
-                  Reviews
+                  {t("Reviews")}
                 </div>
 
                 <p className="mt-3 text-2xl font-bold text-stone-950 dark:text-white">
@@ -934,7 +939,7 @@ function AdminAnalyticsPage() {
               <div className="rounded-2xl border border-stone-200 bg-white p-5 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md dark:border-stone-800 dark:bg-stone-900">
                 <div className="flex items-center gap-2 text-sm font-semibold text-stone-600 dark:text-stone-300">
                   <Utensils size={17} />
-                  Total recipes
+                  {t("Total recipes")}
                 </div>
 
                 <p className="mt-3 text-2xl font-bold text-stone-950 dark:text-white">

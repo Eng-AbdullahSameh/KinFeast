@@ -8,6 +8,7 @@ import {
   type AdminContactStatus,
 } from "../../api/admin.api";
 import { useDocumentTitle } from "../../hooks/useDocumentTitle";
+import { useAdminText } from "../../i18n/admin";
 
 const FILTERS: { id: AdminContactStatus | ""; label: string }[] = [
   { id: "", label: "All" },
@@ -34,7 +35,8 @@ const formatDate = (value: string) =>
   }).format(new Date(value));
 
 function AdminMessagesPage() {
-  useDocumentTitle("Contact inbox");
+  const t = useAdminText();
+  useDocumentTitle(t("Contact inbox"));
 
   const [filter, setFilter] = useState<AdminContactStatus | "">("");
   const [messages, setMessages] = useState<AdminContactMessage[]>([]);
@@ -108,11 +110,11 @@ function AdminMessagesPage() {
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <h1 className="text-2xl font-bold text-stone-950 dark:text-white">
-            Contact inbox
+            {t("Contact inbox")}
           </h1>
 
           <p className="mt-2 text-sm text-stone-500 dark:text-stone-400">
-            Everything people send through the contact form.
+            {t("Everything people send through the contact form.")}
           </p>
         </div>
 
@@ -134,7 +136,7 @@ function AdminMessagesPage() {
                 : "border-stone-200 bg-white text-stone-600 hover:border-orange-300 hover:text-orange-700 dark:border-stone-800 dark:bg-stone-900 dark:text-stone-300"
             }`}
           >
-            {item.label}
+            {t(item.label)}
             {item.id ? (
               <span className="ml-2 text-xs opacity-70">
                 {counts[item.id] ?? 0}
@@ -156,18 +158,18 @@ function AdminMessagesPage() {
       {isLoading ? (
         <div className="flex items-center gap-3 rounded-3xl border border-stone-200 bg-white p-8 text-sm text-stone-600 dark:border-stone-800 dark:bg-stone-900 dark:text-stone-300">
           <LoaderCircle size={18} className="animate-spin" />
-          Loading messages...
+          {t("Loading messages...")}
         </div>
       ) : messages.length === 0 ? (
         <div className="rounded-3xl border border-dashed border-stone-300 bg-white p-10 text-center dark:border-stone-700 dark:bg-stone-900">
           <Mail size={26} className="mx-auto text-stone-400" />
 
           <p className="mt-3 font-semibold text-stone-900 dark:text-white">
-            Nothing here
+            {t("Nothing here")}
           </p>
 
           <p className="mt-1 text-sm text-stone-500 dark:text-stone-400">
-            Messages from the contact form land in this inbox.
+            {t("Messages from the contact form land in this inbox.")}
           </p>
         </div>
       ) : (
@@ -231,7 +233,7 @@ function AdminMessagesPage() {
                         className="inline-flex items-center gap-2 rounded-xl bg-orange-700 px-4 py-2 text-sm font-semibold text-white transition hover:bg-orange-800"
                       >
                         <Reply size={15} />
-                        Reply by email
+                        {t("Reply by email")}
                       </a>
 
                       <button
@@ -241,7 +243,7 @@ function AdminMessagesPage() {
                         className="inline-flex items-center gap-2 rounded-xl border border-stone-200 px-4 py-2 text-sm font-semibold text-stone-700 transition hover:border-orange-300 hover:text-orange-700 disabled:opacity-60 dark:border-stone-700 dark:text-stone-200"
                       >
                         <MailOpen size={15} />
-                        Mark read
+                        {t("Mark read")}
                       </button>
 
                       <button
@@ -251,7 +253,7 @@ function AdminMessagesPage() {
                         className="inline-flex items-center gap-2 rounded-xl border border-stone-200 px-4 py-2 text-sm font-semibold text-stone-700 transition hover:border-orange-300 hover:text-orange-700 disabled:opacity-60 dark:border-stone-700 dark:text-stone-200"
                       >
                         <Archive size={15} />
-                        Archive
+                        {t("Archive")}
                       </button>
                     </div>
                   </div>
