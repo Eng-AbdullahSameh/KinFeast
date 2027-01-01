@@ -179,6 +179,7 @@ export const getUserById = async (userId: string) => {
         role,
         bio,
         profile_image,
+        country,
         created_at
       FROM users
       WHERE id = $1

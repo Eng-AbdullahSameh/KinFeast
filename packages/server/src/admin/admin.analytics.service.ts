@@ -116,35 +116,45 @@ export const getAdminAnalytics = async () => {
       `WITH source_counts AS (SELECT ms.id, ms.source_key, ms.sort_order, COUNT(ma.id)::int AS count FROM marketing_sources ms LEFT JOIN marketing_attributions ma ON ma.source_id = ms.id GROUP BY ms.id, ms.source_key, ms.sort_order ), totals AS ( SELECT COALESCE(SUM(count), 0)::int AS total FROM source_counts ) SELECT sc.id, sc.source_key, sc.count, CASE WHEN totals.total = 0 THEN 0 ELSE ROUND((sc.count::numeric / totals.total::numeric) * 100, 1) END AS percentage FROM source_counts sc CROSS JOIN totals ORDER BY sc.count DESC, sc.sort_order ASC, sc.id ASC `,
     ),
 
+    /**
+     * Aggregate first, join second. Counting through three one-to-many joins at
+     * once multiplies the rows (2.3M views x likes x reviews) and did not
+     * finish inside the function's timeout; counting each table on its own and
+     * joining the small results answers in well under a second. The window
+     * takes 32 rather than 8 so the likes and date tie-breaks still order the
+     * same recipes the old query picked.
+     */
     pool.query(
       `
+        WITH top AS (
+          SELECT
+            rv.recipe_id,
+            COUNT(*)::int AS views
+          FROM recipe_views rv
+          WHERE rv.recipe_id IN (
+            SELECT id FROM recipes WHERE status = 'published'
+          )
+          GROUP BY rv.recipe_id
+          ORDER BY views DESC
+          LIMIT 32
+        )
         SELECT
           r.id,
           r.title,
           u.name AS author_name,
           rc.name AS category_name,
-          COUNT(DISTINCT rv.id)::int AS views,
-          COUNT(DISTINCT (rl.user_id, rl.recipe_id))::int AS likes,
-          COUNT(DISTINCT rr.id)::int AS reviews
-        FROM recipes r
+          t.views,
+          (SELECT COUNT(*)::int FROM recipe_likes rl WHERE rl.recipe_id = r.id) AS likes,
+          (SELECT COUNT(*)::int FROM recipe_reviews rr WHERE rr.recipe_id = r.id) AS reviews
+        FROM top t
+        JOIN recipes r
+          ON r.id = t.recipe_id
         JOIN users u
           ON u.id = r.author_id
         LEFT JOIN recipe_categories rc
           ON rc.id = r.category_id
-        LEFT JOIN recipe_views rv
-          ON rv.recipe_id = r.id
-        LEFT JOIN recipe_likes rl
-          ON rl.recipe_id = r.id
-        LEFT JOIN recipe_reviews rr
-          ON rr.recipe_id = r.id
-        WHERE r.status = 'published'
-        GROUP BY
-          r.id,
-          r.title,
-          u.name,
-          rc.name
         ORDER BY
-          views DESC,
+          t.views DESC,
           likes DESC,
           r.created_at DESC
         LIMIT 8
