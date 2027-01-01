@@ -1,4 +1,10 @@
-import { type FormEvent, useEffect, useMemo, useState } from "react";
+import {
+  type FormEvent,
+  type MouseEvent,
+  useEffect,
+  useMemo,
+  useState,
+} from "react";
 import { useTr } from "../../components/careers/ui";
 import { Link, useNavigate } from "react-router-dom";
 import {
@@ -260,6 +266,12 @@ export default function RegisterPage() {
   const handleBack = () => {
     setError("");
     setStep((currentStep) => Math.max(currentStep - 1, 1));
+  };
+
+  // The terms links sit inside the consent <label>, so their click must not
+  // fall through and toggle the checkbox while the page navigates.
+  const handleConsentLinkClick = (event: MouseEvent<HTMLAnchorElement>) => {
+    event.stopPropagation();
   };
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
@@ -1015,7 +1027,25 @@ export default function RegisterPage() {
                           className="mt-0.5 h-4 w-4 shrink-0 rounded border-stone-300 text-orange-500 accent-orange-500 focus:ring-orange-500/20 dark:border-stone-600"
                         />
                         <span className="text-xs leading-5 text-stone-600 dark:text-stone-400">
-                          {t.passwordStep.consent}
+                          {t.passwordStep.consentPrefix}{" "}
+                          <Link
+                            to="/terms"
+                            onClick={handleConsentLinkClick}
+                            className="font-semibold text-orange-700 underline decoration-orange-300 underline-offset-2 transition hover:text-orange-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500/40 dark:text-orange-400 dark:decoration-orange-500/60 dark:hover:text-orange-300"
+                          >
+                            {t.passwordStep.consentTerms}
+                          </Link>
+                          {" "}
+                          {t.passwordStep.consentAnd}
+                          {isArabic ? null : " "}
+                          <Link
+                            to="/privacy"
+                            onClick={handleConsentLinkClick}
+                            className="font-semibold text-orange-700 underline decoration-orange-300 underline-offset-2 transition hover:text-orange-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500/40 dark:text-orange-400 dark:decoration-orange-500/60 dark:hover:text-orange-300"
+                          >
+                            {t.passwordStep.consentPrivacy}
+                          </Link>
+                          {t.passwordStep.consentSuffix}
                         </span>
                       </label>
                     </div>

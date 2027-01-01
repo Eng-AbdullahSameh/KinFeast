@@ -16,8 +16,8 @@ export function RecipeHero({ image, title, categoryName }: RecipeHeroProps) {
     : undefined;
 
   return (
-    <div className="relative w-full overflow-hidden rounded-[2rem] bg-stone-100 shadow-xl ring-1 ring-stone-900/10 print:max-h-[70mm] print:rounded-none print:shadow-none print:ring-0 dark:bg-stone-800 dark:ring-white/10">
-      <div className="aspect-[4/3] w-full print:aspect-auto print:h-full">
+    <div className="relative h-full w-full overflow-hidden rounded-[2rem] bg-stone-100 shadow-xl ring-1 ring-stone-900/10 print:max-h-[70mm] print:rounded-none print:shadow-none print:ring-0 dark:bg-stone-800 dark:ring-white/10">
+      <div className="aspect-[4/3] h-full w-full print:aspect-auto print:h-full">
         {showImage ? (
           <img
             src={imageSources?.src}
@@ -27,7 +27,7 @@ export function RecipeHero({ image, title, categoryName }: RecipeHeroProps) {
             fetchPriority="high"
             loading="eager"
             decoding="async"
-            className="block h-full w-full object-cover"
+            className="block h-full w-full object-cover object-center"
             onError={(event) => {
               const img = event.currentTarget;
 

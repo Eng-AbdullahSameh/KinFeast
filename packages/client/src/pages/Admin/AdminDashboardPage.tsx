@@ -716,7 +716,7 @@ function AdminDashboardPage() {
                   </div>
 
                   {/* Legend */}
-                  <div className="flex flex-col gap-1.5">
+                  <div className="dashboard-scrollbar flex max-h-[300px] flex-col gap-1.5 overflow-y-auto pe-1 lg:max-h-[420px]">
                     {recipeCategories.map((category) => {
                       const dot =
                         categoryDotStyles[category.name] ?? "bg-slate-500";
@@ -727,7 +727,7 @@ function AdminDashboardPage() {
                       return (
                         <div
                           key={category.id}
-                          className="relative overflow-hidden rounded-lg border border-stone-100 bg-white/70 px-3 py-2 transition-all duration-200 hover:border-stone-200 hover:bg-white hover:shadow-[0_4px_14px_rgba(0,0,0,0.05)] dark:border-stone-800 dark:bg-stone-900/40 dark:hover:border-stone-700 dark:hover:bg-stone-900/70"
+                          className="relative shrink-0 overflow-hidden rounded-lg border border-stone-100 bg-white/70 px-3 py-2 transition-all duration-200 hover:border-stone-200 hover:bg-white hover:shadow-[0_4px_14px_rgba(0,0,0,0.05)] dark:border-stone-800 dark:bg-stone-900/40 dark:hover:border-stone-700 dark:hover:bg-stone-900/70"
                         >
                           {/* progress track */}
                           <div className="absolute inset-x-0 bottom-0 h-[2px] bg-stone-100/80 dark:bg-stone-800/60">
