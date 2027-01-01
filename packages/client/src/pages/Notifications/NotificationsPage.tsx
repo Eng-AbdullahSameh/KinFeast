@@ -189,7 +189,7 @@ function NotificationsPage() {
   };
 
   return (
-    <main className="page-container py-12 sm:py-16">
+    <div className="page-container py-12 sm:py-16">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <span className="inline-flex items-center gap-2 rounded-full bg-orange-500/10 px-3 py-1 text-xs font-semibold uppercase tracking-wide text-orange-700 dark:text-orange-400">
@@ -326,7 +326,7 @@ function NotificationsPage() {
           </button>
         </div>
       )}
-    </main>
+    </div>
   );
 }
 

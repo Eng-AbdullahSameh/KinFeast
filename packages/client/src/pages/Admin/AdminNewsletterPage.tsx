@@ -251,7 +251,7 @@ function AdminNewsletterPage() {
   };
 
   return (
-    <main className="min-h-[calc(100vh-72px)] bg-stone-100 dark:bg-stone-950">
+    <div className="min-h-[calc(100vh-72px)] bg-stone-100 dark:bg-stone-950">
       <div className="mx-auto max-w-[1600px] p-5 sm:p-7 lg:p-8">
         <section className="mb-8">
           <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-orange-200 bg-orange-50 px-3 py-1.5 text-xs font-semibold text-orange-700 dark:border-orange-900/60 dark:bg-orange-950/30 dark:text-orange-300">
@@ -529,7 +529,7 @@ function AdminNewsletterPage() {
           </div>
         </div>
       ) : null}
-    </main>
+    </div>
   );
 }
 

@@ -788,18 +788,18 @@ function RecipeFormPage() {
 
   if (isLoading) {
     return (
-      <main className="min-h-[calc(100vh-5rem)] bg-stone-50 dark:bg-stone-950">
+      <div className="min-h-[calc(100vh-5rem)] bg-stone-50 dark:bg-stone-950">
         <div className="page-container flex items-center gap-3 py-16 text-sm text-stone-500 dark:text-stone-400">
           <LoaderCircle size={18} className="animate-spin" />
           {t.loading}
         </div>
-      </main>
+      </div>
     );
   }
 
   if (loadError) {
     return (
-      <main className="min-h-[calc(100vh-5rem)] bg-stone-50 dark:bg-stone-950">
+      <div className="min-h-[calc(100vh-5rem)] bg-stone-50 dark:bg-stone-950">
         <div className="page-container py-16">
           <p className="text-sm text-stone-600 dark:text-stone-300">
             {loadError}
@@ -813,7 +813,7 @@ function RecipeFormPage() {
             {t.cancel}
           </Link>
         </div>
-      </main>
+      </div>
     );
   }
 
@@ -825,7 +825,7 @@ function RecipeFormPage() {
     "rounded-3xl border border-stone-200 bg-white p-6 shadow-sm dark:border-stone-800 dark:bg-stone-900 sm:p-8";
 
   return (
-    <main className="min-h-[calc(100vh-5rem)] bg-stone-50 dark:bg-stone-950">
+    <div className="min-h-[calc(100vh-5rem)] bg-stone-50 dark:bg-stone-950">
       <div className="page-container py-10 sm:py-14">
         <Link
           to="/chef/recipes"
@@ -1478,7 +1478,7 @@ function RecipeFormPage() {
           </div>
         </form>
       </div>
-    </main>
+    </div>
   );
 }
 

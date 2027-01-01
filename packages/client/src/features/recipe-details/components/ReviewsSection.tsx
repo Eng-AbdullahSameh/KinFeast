@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { MessageCircle, ArrowLeft, MessagesSquare } from "lucide-react";
 import { StarRating } from "./StarRating";
@@ -88,6 +88,8 @@ export function ReviewsSection({
   onReviewDelete,
   t,
 }: ReviewsSectionProps) {
+  const showAllButtonRef = useRef<HTMLButtonElement>(null);
+
   const averageRating = computeAverageRating(reviews);
   const [isAllOpen, setIsAllOpen] = useState(false);
   const visibleReviews = reviews.slice(0, REVIEWS_ON_PAGE);
@@ -165,6 +167,7 @@ export function ReviewsSection({
 
           {hasMoreReviews && (
             <button
+              ref={showAllButtonRef}
               type="button"
               onClick={() => setIsAllOpen(true)}
               aria-haspopup="dialog"
@@ -217,6 +220,7 @@ export function ReviewsSection({
           onUpdate={onReviewUpdate}
           onDelete={onReviewDelete}
           onClose={() => setIsAllOpen(false)}
+          returnFocusTo={showAllButtonRef}
         />
       )}
     </section>

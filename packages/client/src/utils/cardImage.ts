@@ -155,3 +155,26 @@ export function getAvatarImageSrc(imageUrl: string, size: number): string {
 
   return imageUrl;
 }
+
+/**
+ * One image URL at a size a search engine or a link preview can use, through
+ * the same proxy the cards use so the schema never points at a host we do not
+ * serve the rest of the page from.
+ */
+export function getSchemaImageUrl(imageUrl: string, width = 1200): string {
+  try {
+    const url = new URL(imageUrl);
+
+    if (url.hostname === "images.unsplash.com") {
+      return withWidth(imageUrl, width);
+    }
+
+    if (isProxyableRemoteUrl(url) && !blocksImageProxy(url)) {
+      return withProxyWidth(imageUrl, width);
+    }
+
+    return imageUrl;
+  } catch {
+    return imageUrl;
+  }
+}

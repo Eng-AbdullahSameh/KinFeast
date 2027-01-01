@@ -303,7 +303,7 @@ function RecipesPage() {
       </section>
 
       {/* Main */}
-<main className="page-container py-10 sm:py-12 lg:py-16">
+<div className="page-container py-10 sm:py-12 lg:py-16">
   {/* Trending discovery */}
   <div className="mb-8 overflow-hidden rounded-[1.75rem] border border-orange-200/80 bg-gradient-to-r from-orange-50 via-amber-50 to-orange-50 p-5 shadow-sm dark:border-orange-900/50 dark:from-orange-950/30 dark:via-amber-950/20 dark:to-orange-950/30 sm:p-6">
     <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
@@ -402,11 +402,12 @@ function RecipesPage() {
             {!isLoading && !error && recipes.length > 0 && (
               <>
                 <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
-                  {recipes.map((recipe) => (
+                  {recipes.map((recipe, index) => (
                     <RecipeCard
                       key={recipe.id}
                       recipe={recipe}
                       engagement={getCardEngagement(recipe)}
+                      priority={index < 3}
                     />
                   ))}
                 </div>
@@ -433,7 +434,7 @@ function RecipesPage() {
             )}
           </section>
         </div>
-      </main>
+      </div>
     </div>
   );
 }

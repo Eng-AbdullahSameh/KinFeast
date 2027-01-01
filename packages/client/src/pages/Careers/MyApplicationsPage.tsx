@@ -30,7 +30,7 @@ function MyApplicationsPage() {
   }, []);
 
   return (
-    <main
+    <div
       dir={isArabic ? "rtl" : "ltr"}
       className="min-h-screen bg-stone-50 px-4 py-10 dark:bg-stone-950"
     >
@@ -83,7 +83,7 @@ function MyApplicationsPage() {
           </div>
         ))}
       </div>
-    </main>
+    </div>
   );
 }
 

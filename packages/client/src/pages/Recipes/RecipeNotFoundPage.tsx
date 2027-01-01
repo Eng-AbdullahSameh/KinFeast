@@ -29,7 +29,7 @@ function RecipeNotFoundPage() {
   }, []);
 
   return (
-    <main className="relative isolate flex min-h-[70vh] items-center justify-center overflow-hidden bg-gradient-to-br from-stone-50 via-orange-50/40 to-amber-50/30 px-4 py-16 dark:from-stone-950 dark:via-stone-900 dark:to-stone-950 sm:px-6 sm:py-20">
+    <div className="relative isolate flex min-h-[70vh] items-center justify-center overflow-hidden bg-gradient-to-br from-stone-50 via-orange-50/40 to-amber-50/30 px-4 py-16 dark:from-stone-950 dark:via-stone-900 dark:to-stone-950 sm:px-6 sm:py-20">
       {/* Decorative background */}
       <div
         aria-hidden="true"
@@ -124,7 +124,7 @@ function RecipeNotFoundPage() {
           className="mx-auto mt-12 h-1 w-16 rounded-full bg-gradient-to-r from-orange-400 via-amber-400 to-rose-400"
         />
       </div>
-    </main>
+    </div>
   );
 }
 

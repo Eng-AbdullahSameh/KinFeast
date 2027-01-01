@@ -138,7 +138,7 @@ function HelpCenterPage() {
     "text-sm leading-7 text-stone-600 dark:text-stone-400 sm:text-base";
 
   return (
-    <main
+    <div
       dir={isArabic ? "rtl" : "ltr"}
       className="min-h-screen overflow-hidden bg-stone-50 text-stone-900 dark:bg-stone-950 dark:text-white"
     >
@@ -618,7 +618,7 @@ function HelpCenterPage() {
           </div>
         </div>
       </section>
-    </main>
+    </div>
   );
 }
 

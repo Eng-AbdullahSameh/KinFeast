@@ -35,7 +35,7 @@ function UnderDevelopmentPage() {
   useDocumentTitle(t.docTitle);
 
   return (
-    <main
+    <div
       dir={isArabic ? "rtl" : "ltr"}
       className="flex min-h-[calc(100vh-5rem)] items-center justify-center bg-stone-50 px-4 py-16 dark:bg-stone-950"
     >
@@ -69,7 +69,7 @@ function UnderDevelopmentPage() {
           </Link>
         </div>
       </div>
-    </main>
+    </div>
   );
 }
 

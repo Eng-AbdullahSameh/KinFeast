@@ -315,7 +315,7 @@ function TermsPage() {
       };
 
   return (
-    <main
+    <div
       dir={isArabic ? "rtl" : "ltr"}
       className="min-h-screen bg-gradient-to-br from-stone-50 via-orange-50/30 to-stone-50 dark:from-stone-950 dark:via-stone-900 dark:to-stone-950"
     >
@@ -472,7 +472,7 @@ function TermsPage() {
           </Link>
         </div>
       </div>
-    </main>
+    </div>
   );
 }
 

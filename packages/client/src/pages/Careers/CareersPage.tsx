@@ -56,7 +56,7 @@ function CareersPage() {
   }, [query, type, remote, page]);
 
   return (
-    <main
+    <div
       dir={isArabic ? "rtl" : "ltr"}
       className="min-h-screen bg-stone-50 dark:bg-stone-950"
     >
@@ -243,7 +243,7 @@ function CareersPage() {
           </div>
         )}
       </section>
-    </main>
+    </div>
   );
 }
 

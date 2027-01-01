@@ -146,7 +146,7 @@ function AdminUsersPage() {
   };
 
   return (
-    <main className="min-h-[calc(100vh-5rem)] bg-stone-50 dark:bg-stone-950">
+    <div className="min-h-[calc(100vh-5rem)] bg-stone-50 dark:bg-stone-950">
       <div className="page-container py-8 sm:py-10 lg:py-12">
         {/* Header */}
         <section className="mb-8">
@@ -527,7 +527,7 @@ function AdminUsersPage() {
           </div>
         </div>
       )}
-    </main>
+    </div>
   );
 }
 

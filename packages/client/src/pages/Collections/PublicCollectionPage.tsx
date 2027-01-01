@@ -8,6 +8,7 @@ import {
   type PublicCollection,
 } from "../../api/collections.api";
 import { useDocumentTitle } from "../../hooks/useDocumentTitle";
+import { useMetaDescription } from "../../hooks/useMetaDescription";
 import { useLanguage } from "../../hooks/useLanguage";
 import { translations } from "../../i18n";
 import { getCardImageSources } from "../../utils/cardImage";
@@ -23,6 +24,13 @@ function PublicCollectionPage() {
   const [isMissing, setIsMissing] = useState(false);
 
   useDocumentTitle(collection?.name ?? t.docTitle);
+
+  useMetaDescription(
+    collection
+      ? collection.description?.trim() ||
+          `${collection.name} - a recipe collection shared by ${collection.owner_name} on KinFeast.`
+      : null,
+  );
 
   useEffect(() => {
     window.scrollTo({ top: 0 });
@@ -51,15 +59,15 @@ function PublicCollectionPage() {
 
   if (isLoading) {
     return (
-      <main className="page-container py-16">
+      <div className="page-container py-16">
         <p className="text-sm text-stone-500 dark:text-stone-400">{t.loading}</p>
-      </main>
+      </div>
     );
   }
 
   if (isMissing || !collection) {
     return (
-      <main className="page-container py-16 text-center">
+      <div className="page-container py-16 text-center">
         <h1 className="text-2xl font-bold text-stone-900 dark:text-white">
           {t.notFound}
         </h1>
@@ -69,12 +77,12 @@ function PublicCollectionPage() {
         >
           {t.browseRecipes}
         </Link>
-      </main>
+      </div>
     );
   }
 
   return (
-    <main className="page-container py-12 sm:py-16">
+    <div className="page-container py-12 sm:py-16">
       <Link
         to="/recipes"
         className="inline-flex items-center gap-2 text-sm font-semibold text-stone-600 transition-colors hover:text-orange-700 dark:text-stone-400 dark:hover:text-orange-400"
@@ -146,7 +154,7 @@ function PublicCollectionPage() {
           ))}
         </ul>
       )}
-    </main>
+    </div>
   );
 }
 

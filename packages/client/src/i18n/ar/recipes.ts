@@ -55,6 +55,9 @@ export const recipes = {
     noDescription: "وصفة شهية بانتظار اكتشافها.",
     favorite: "حفظ في المفضلة",
     unfavorite: "إزالة من المفضلة",
+    views: "المشاهدات",
+    likes: "الإعجابات",
+    rating: "التقييم",
   },
 
   loading: {

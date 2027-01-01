@@ -39,6 +39,8 @@ interface ReviewsModalProps {
   ) => Promise<void>;
   onDelete?: (review: RecipeReview) => Promise<void>;
   onClose: () => void;
+  /** The control that opened the pop-up; focus goes back to it on close. */
+  returnFocusTo?: React.RefObject<HTMLElement | null>;
 }
 
 const chipClass = (active: boolean) =>
@@ -66,6 +68,7 @@ export function ReviewsModal({
   onUpdate,
   onDelete,
   onClose,
+  returnFocusTo,
 }: ReviewsModalProps) {
   const [page, setPage] = useState(1);
   const [starFilter, setStarFilter] = useState<StarFilter>("all");
@@ -138,9 +141,11 @@ export function ReviewsModal({
     return () => {
       document.removeEventListener("keydown", onKeyDown);
       document.body.style.overflow = "";
-      previouslyFocused?.focus();
+      // Back to the button that opened the pop-up, not the top of the page.
+      const returnTarget = returnFocusTo?.current ?? previouslyFocused;
+      returnTarget?.focus();
     };
-  }, [onClose]);
+  }, [onClose, returnFocusTo]);
 
   return (
     <div
@@ -165,10 +170,14 @@ export function ReviewsModal({
               {labels.allTitle}
             </h2>
             <p className="mt-1 text-xs text-stone-500 dark:text-stone-400">
-              {labels.pageOf
-                .replace("{{page}}", String(page))
-                .replace("{{total}}", String(totalPages))}
-              {" · "}
+              {filteredReviews.length > 0 && (
+                <>
+                  {labels.pageOf
+                    .replace("{{page}}", String(page))
+                    .replace("{{total}}", String(totalPages))}
+                  {" · "}
+                </>
+              )}
               {formatPluralCount(filteredReviews.length, countForms, language)}
             </p>
           </div>

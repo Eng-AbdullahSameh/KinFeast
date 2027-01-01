@@ -125,7 +125,7 @@ function LoginPage() {
 
             <div className="relative flex h-full flex-col justify-between p-10 xl:p-12">
               {/* Brand badge */}
-              <div className="inline-flex w-fit items-center gap-2 rounded-full border border-orange-700/20 bg-orange-600/20 px-3.5 py-2 text-xs font-semibold tracking-wide text-orange-700 dark:border-orange-400/20 dark:bg-orange-400/10 dark:text-orange-300">
+              <div className="inline-flex w-fit items-center gap-2 rounded-full border border-orange-700/20 bg-orange-600/20 px-3.5 py-2 text-xs font-semibold tracking-wide text-orange-800 dark:border-orange-400/20 dark:bg-orange-400/10 dark:text-orange-300">
                 <Sparkles size={14} />
                 {t.login.eyebrow}
               </div>
@@ -325,7 +325,7 @@ function LoginPage() {
                   {t.login.noAccount}{" "}
                   <Link
                     to="/register"
-                    className="font-bold text-orange-600 transition-colors hover:text-orange-500 dark:text-orange-400"
+                    className="font-bold text-orange-700 transition-colors hover:text-orange-600 dark:text-orange-400"
                   >
                     {t.login.createAccount}
                   </Link>
@@ -336,7 +336,7 @@ function LoginPage() {
               <div className="mt-5 text-center">
                 <Link
                   to="/"
-                  className="inline-flex items-center gap-2 text-xs font-medium text-stone-400 transition-colors hover:text-stone-700 dark:hover:text-stone-200"
+                  className="inline-flex items-center gap-2 text-xs font-medium text-stone-600 transition-colors hover:text-stone-800 dark:text-stone-400 dark:hover:text-stone-200"
                 >
                   {isArabic ? (
                     <ArrowRight size={14} />

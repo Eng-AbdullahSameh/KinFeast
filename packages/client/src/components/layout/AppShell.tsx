@@ -9,6 +9,8 @@ import Navbar from "../navigation/Navbar";
 
 import { useAuth } from "../../hooks/useAuth";
 import { useLanguage } from "../../hooks/useLanguage";
+import { useMetaDescription } from "../../hooks/useMetaDescription";
+import { getPageDescription } from "../../lib/pageDescriptions";
 import { translations } from "../../i18n";
 
 interface AppShellProps {
@@ -20,7 +22,9 @@ function RouteLoadingFallback() {
 
   return (
     <div
-      className="flex min-h-[60vh] items-center justify-center"
+      // A full viewport keeps the footer below the fold while the page chunk
+      // loads, so the footer does not jump into view and back out again.
+      className="flex min-h-screen items-center justify-center"
       role="status"
       aria-label={translations[language].a11y.loadingPage}
     >
@@ -37,6 +41,10 @@ function AppShell({ children }: AppShellProps) {
   const { language } = useLanguage();
   const a11y = translations[language].a11y;
   const location = useLocation();
+
+  // Fixed routes get their own description from the map; pages built from the
+  // database (a recipe, a chef, a collection, a job) set their own.
+  useMetaDescription(getPageDescription(location.pathname, language));
 
   // The business section is its own site: own header, own nav, own footer.
   const isBusinessSection =

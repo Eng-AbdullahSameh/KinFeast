@@ -43,7 +43,7 @@ function PressPage() {
   ];
 
   return (
-    <main dir={isArabic ? "rtl" : "ltr"} className="min-h-screen overflow-hidden bg-stone-50 text-stone-900 dark:bg-stone-950 dark:text-stone-100">
+    <div dir={isArabic ? "rtl" : "ltr"} className="min-h-screen overflow-hidden bg-stone-50 text-stone-900 dark:bg-stone-950 dark:text-stone-100">
       <section className="relative isolate overflow-hidden border-b border-stone-200/70 dark:border-stone-800">
         <div aria-hidden="true" className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_top_left,_var(--tw-gradient-stops))] from-orange-100/80 via-stone-50 to-amber-50/50 dark:from-orange-950/40 dark:via-stone-950 dark:to-stone-900" />
         <div aria-hidden="true" className="absolute -right-24 -top-24 -z-10 h-80 w-80 rounded-full border border-orange-300/40 dark:border-orange-700/30" />
@@ -77,7 +77,7 @@ function PressPage() {
             <div className="relative overflow-hidden rounded-[2rem] border border-white/80 bg-white/90 p-6 shadow-2xl shadow-stone-900/10 dark:border-stone-700 dark:bg-stone-900/90 sm:p-8">
               <div className="flex items-center justify-between border-b border-stone-100 pb-5 dark:border-stone-800">
                 <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-orange-100 text-orange-600 dark:bg-orange-950/60 dark:text-orange-300"><Quote size={24} /></div>
-                <span className="rounded-full bg-stone-100 px-3 py-1 text-xs font-bold uppercase tracking-wider text-stone-500 dark:bg-stone-800 dark:text-stone-400">{t.pressCard.label}</span>
+                <span className="rounded-full bg-stone-100 px-3 py-1 text-xs font-bold uppercase tracking-wider text-stone-600 dark:bg-stone-800 dark:text-stone-400">{t.pressCard.label}</span>
               </div>
               <p className="mt-6 text-2xl font-extrabold leading-snug text-stone-900 dark:text-white">{t.pressCard.title}</p>
               <p className="mt-3 leading-7 text-stone-600 dark:text-stone-300">{t.pressCard.description}</p>
@@ -93,7 +93,7 @@ function PressPage() {
 
       <section id="about-kinfeast" className="page-container scroll-mt-24 py-16 sm:py-20">
         <div className="mx-auto max-w-3xl text-center">
-          <p className="text-sm font-bold uppercase tracking-[0.18em] text-orange-600 dark:text-orange-400">{t.about.eyebrow}</p>
+          <p className="text-sm font-bold uppercase tracking-[0.18em] text-orange-700 dark:text-orange-400">{t.about.eyebrow}</p>
           <h2 className="mt-3 text-3xl font-black tracking-tight sm:text-4xl">{t.about.title}</h2>
           <p className="mt-5 text-base leading-8 text-stone-600 dark:text-stone-300">{t.about.description}</p>
         </div>
@@ -111,7 +111,7 @@ function PressPage() {
       <section className="border-y border-stone-200/80 bg-white py-16 dark:border-stone-800 dark:bg-stone-900/50 sm:py-20">
         <div className="page-container">
           <div className="max-w-2xl">
-            <p className="text-sm font-bold uppercase tracking-[0.18em] text-orange-600 dark:text-orange-400">{t.resources.eyebrow}</p>
+            <p className="text-sm font-bold uppercase tracking-[0.18em] text-orange-700 dark:text-orange-400">{t.resources.eyebrow}</p>
             <h2 className="mt-3 text-3xl font-black tracking-tight sm:text-4xl">{t.resources.title}</h2>
             <p className="mt-4 leading-7 text-stone-600 dark:text-stone-300">{t.resources.description}</p>
           </div>
@@ -148,7 +148,7 @@ function PressPage() {
           <Link to="/about" className="inline-flex items-center gap-2 font-semibold text-orange-700 transition hover:text-orange-600 dark:text-orange-300">{t.aboutLink} <DirectionArrow size={16} /></Link>
         </div>
       </section>
-    </main>
+    </div>
   );
 }
 

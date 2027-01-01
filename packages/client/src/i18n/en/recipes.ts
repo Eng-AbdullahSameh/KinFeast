@@ -55,6 +55,9 @@ export const recipes = {
     noDescription: "A delicious recipe waiting to be discovered.",
     favorite: "Save to favorites",
     unfavorite: "Remove from favorites",
+    views: "Views",
+    likes: "Likes",
+    rating: "Rated",
   },
 
   loading: {

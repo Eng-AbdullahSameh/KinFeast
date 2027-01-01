@@ -254,7 +254,7 @@ export default function ApiLicensingPage() {
   }, []);
 
   return (
-    <main
+    <div
       dir={isArabic ? "rtl" : "ltr"}
       className="min-h-screen overflow-hidden bg-stone-50 text-stone-900 dark:bg-stone-950 dark:text-stone-100"
     >
@@ -474,6 +474,6 @@ export default function ApiLicensingPage() {
           </div>
         </div>
       </section>
-    </main>
+    </div>
   );
 }

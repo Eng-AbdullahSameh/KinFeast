@@ -56,7 +56,7 @@ export function LanguageMenuButton({ label, className = "" }: LanguageMenuButton
         onClick={() => setOpen((current) => !current)}
         aria-label={label}
         aria-expanded={open}
-        className="rounded-full p-2.5 text-stone-700 transition-colors hover:bg-stone-200 hover:text-stone-950 dark:text-stone-200 dark:hover:bg-stone-800 dark:hover:text-white"
+        className="tap-target rounded-full p-2.5 text-stone-700 transition-colors hover:bg-stone-200 hover:text-stone-950 dark:text-stone-200 dark:hover:bg-stone-800 dark:hover:text-white"
       >
         <Globe2 size={19} strokeWidth={2} />
       </button>

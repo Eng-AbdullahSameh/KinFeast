@@ -28,7 +28,7 @@ function ChefNotFoundPage() {
   }, []);
 
   return (
-    <main className="relative isolate flex min-h-[70vh] items-center justify-center overflow-hidden bg-stone-50 px-4 py-16 dark:bg-stone-950 sm:px-6 sm:py-20">
+    <div className="relative isolate flex min-h-[70vh] items-center justify-center overflow-hidden bg-stone-50 px-4 py-16 dark:bg-stone-950 sm:px-6 sm:py-20">
       {/* Chef-themed background */}
       <div
         aria-hidden="true"
@@ -114,7 +114,7 @@ function ChefNotFoundPage() {
           className="mx-auto mt-12 h-1 w-16 rounded-full bg-gradient-to-r from-amber-400 via-orange-400 to-rose-400"
         />
       </div>
-    </main>
+    </div>
   );
 }
 

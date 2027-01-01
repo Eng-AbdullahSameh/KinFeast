@@ -42,9 +42,14 @@ export function CodeBlock({
         </button>
       </div>
 
+      {/* tabIndex so a keyboard user can reach the box and scroll it with
+          the arrow keys instead of being stuck at the edge of the code. */}
       <pre
         dir="ltr"
-        className="overflow-x-auto px-4 py-3 text-left font-mono text-[13px] leading-relaxed text-stone-100"
+        tabIndex={0}
+        role="region"
+        aria-label={`${label ?? "shell"} ${t.codeBlockLabel}`}
+        className="overflow-x-auto px-4 py-3 text-left font-mono text-[13px] leading-relaxed text-stone-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-orange-400"
       >
         <code>{code}</code>
       </pre>

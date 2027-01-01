@@ -40,6 +40,8 @@ import {
 } from "../../api/chefs.api";
 import { useAuth } from "../../hooks/useAuth";
 import { useDocumentTitle } from "../../hooks/useDocumentTitle";
+import { useMetaDescription } from "../../hooks/useMetaDescription";
+import { useStructuredData } from "../../hooks/useStructuredData";
 import { useLanguage } from "../../hooks/useLanguage";
 import { translations } from "../../i18n";
 import ChefNotFoundPage from "./ChefNotFoundPage";
@@ -74,6 +76,42 @@ function ChefDetailsPage() {
   const locale = language === "ar" ? "ar-EG" : "en-US";
 
   useDocumentTitle(chef?.name ?? "Chef Profile");
+
+  useMetaDescription(
+    chef
+      ? chef.bio?.trim() ||
+          `${chef.name} publishes ${chef.published_count} recipes on KinFeast. Follow the chef, see the recipes and cook them at home.`
+      : null,
+  );
+
+  const breadcrumbData = chef
+    ? {
+        "@context": "https://schema.org",
+        "@type": "BreadcrumbList",
+        itemListElement: [
+          {
+            "@type": "ListItem",
+            position: 1,
+            name: language === "ar" ? "الرئيسية" : "Home",
+            item: "https://kinfeast.vercel.app/",
+          },
+          {
+            "@type": "ListItem",
+            position: 2,
+            name: language === "ar" ? "الطهاة" : "Chefs",
+            item: "https://kinfeast.vercel.app/chefs",
+          },
+          {
+            "@type": "ListItem",
+            position: 3,
+            name: chef.name,
+            item: `https://kinfeast.vercel.app/chefs/${encodeURIComponent(chef.username)}`,
+          },
+        ],
+      }
+    : null;
+
+  useStructuredData(breadcrumbData, "kinfeast-breadcrumb-schema");
 
   const formatNumber = (value: number) =>
     value.toLocaleString(locale);
@@ -416,7 +454,7 @@ function ChefDetailsPage() {
 
   if (isLoading) {
     return (
-      <main
+      <div
         className="min-h-screen bg-stone-50 px-4 py-8 dark:bg-stone-950 sm:px-6"
         aria-busy="true"
         aria-live="polite"
@@ -452,7 +490,7 @@ function ChefDetailsPage() {
           </div>
         </div>
         <span className="sr-only">{t.loading}</span>
-      </main>
+      </div>
     );
   }
 
@@ -462,7 +500,7 @@ function ChefDetailsPage() {
 
   if (error || !chef) {
     return (
-      <main className="flex min-h-[70vh] items-center justify-center bg-stone-50 px-4 py-16 dark:bg-stone-950">
+      <div className="flex min-h-[70vh] items-center justify-center bg-stone-50 px-4 py-16 dark:bg-stone-950">
         <div className="mx-auto w-full max-w-2xl rounded-3xl border border-stone-200 bg-white p-8 text-center shadow-sm dark:border-stone-800 dark:bg-stone-900 sm:p-12">
           <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-orange-100 text-orange-600 dark:bg-orange-950/50 dark:text-orange-400">
             <AlertCircle size={30} />
@@ -496,7 +534,7 @@ function ChefDetailsPage() {
             {t.back}
           </Link>
         </div>
-      </main>
+      </div>
     );
   }
 
@@ -511,7 +549,7 @@ function ChefDetailsPage() {
     Boolean(instagramUrl);
 
   return (
-    <main className="min-h-screen bg-stone-50 text-stone-900 dark:bg-stone-950 dark:text-stone-100">
+    <div className="min-h-screen bg-stone-50 text-stone-900 dark:bg-stone-950 dark:text-stone-100">
       <a
         href="#chef-content"
         className="sr-only z-50 rounded-xl bg-white p-3 text-stone-900 focus:not-sr-only focus:fixed focus:start-4 focus:top-4 focus:shadow-xl"
@@ -529,7 +567,7 @@ function ChefDetailsPage() {
             {t.back}
           </Link>
 
-          <span className="hidden items-center gap-2 text-xs font-black uppercase tracking-[0.16em] text-stone-400 sm:inline-flex">
+          <span className="hidden items-center gap-2 text-xs font-black uppercase tracking-[0.16em] text-stone-600 sm:inline-flex">
             <ChefHat size={16} className="text-orange-500" aria-hidden="true" />
             KinFeast
           </span>
@@ -584,7 +622,10 @@ function ChefDetailsPage() {
                   </p>
                 )}
 
-                <p className="mt-4 whitespace-pre-line text-sm leading-7 text-stone-600 dark:text-stone-400">
+                <p
+                  dir="auto"
+                  className="mt-4 whitespace-pre-line text-sm leading-7 text-stone-600 dark:text-stone-400"
+                >
                   {chef.bio?.trim() || t.defaultBio}
                 </p>
 
@@ -903,7 +944,7 @@ function ChefDetailsPage() {
           </div>
         </section>
       </div>
-    </main>
+    </div>
   );
 }
 

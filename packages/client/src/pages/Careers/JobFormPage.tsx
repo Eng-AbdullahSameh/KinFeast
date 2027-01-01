@@ -87,7 +87,7 @@ function JobFormPage() {
   const label = "block text-sm font-semibold text-stone-800 dark:text-stone-200";
 
   return (
-    <main
+    <div
       dir={isArabic ? "rtl" : "ltr"}
       className="min-h-screen bg-stone-50 px-4 py-10 dark:bg-stone-950"
     >
@@ -236,7 +236,7 @@ function JobFormPage() {
           </Link>
         </div>
       </form>
-    </main>
+    </div>
   );
 }
 

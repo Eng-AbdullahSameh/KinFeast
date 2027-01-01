@@ -226,7 +226,7 @@ function AdminAnalyticsPage() {
 
   if (loading) {
     return (
-      <main className="min-h-[calc(100vh-72px)] bg-stone-100 dark:bg-stone-950">
+      <div className="min-h-[calc(100vh-72px)] bg-stone-100 dark:bg-stone-950">
         <div className="mx-auto max-w-[1600px] p-5 sm:p-7 lg:p-8">
           <div className="animate-pulse space-y-6">
             <div className="h-20 rounded-2xl bg-stone-200 dark:bg-stone-900" />
@@ -246,12 +246,12 @@ function AdminAnalyticsPage() {
             </div>
           </div>
         </div>
-      </main>
+      </div>
     );
   }
 
   return (
-    <main className="min-h-[calc(100vh-72px)] bg-stone-100 dark:bg-stone-950">
+    <div className="min-h-[calc(100vh-72px)] bg-stone-100 dark:bg-stone-950">
       <div className="mx-auto max-w-[1600px] p-5 sm:p-7 lg:p-8">
         {/* Page heading */}
         <section className="mb-7 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
@@ -950,7 +950,7 @@ function AdminAnalyticsPage() {
           </>
         )}
       </div>
-    </main>
+    </div>
   );
 }
 

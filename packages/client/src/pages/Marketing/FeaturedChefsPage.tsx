@@ -27,7 +27,7 @@ export default function FeaturedChefsPage() {
   }, []);
 
   return (
-    <main
+    <div
       dir={isArabic ? "rtl" : "ltr"}
       className="min-h-screen bg-stone-50 dark:bg-stone-950"
     >
@@ -117,6 +117,6 @@ export default function FeaturedChefsPage() {
           ))}
         </ol>
       </section>
-    </main>
+    </div>
   );
 }

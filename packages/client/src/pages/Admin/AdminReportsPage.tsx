@@ -86,7 +86,7 @@ function AdminReportsPage() {
   };
 
   return (
-    <main className="min-h-[calc(100vh-72px)] bg-stone-100 dark:bg-stone-950">
+    <div className="min-h-[calc(100vh-72px)] bg-stone-100 dark:bg-stone-950">
       <div className="mx-auto max-w-[1600px] p-5 sm:p-7 lg:p-8">
       <div className="space-y-6">
       <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
@@ -236,7 +236,7 @@ function AdminReportsPage() {
       )}
     </div>
       </div>
-    </main>
+    </div>
   );
 }
 

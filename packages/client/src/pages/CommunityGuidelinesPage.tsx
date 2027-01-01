@@ -42,7 +42,7 @@ function CommunityGuidelinesPage() {
   }, []);
 
   return (
-    <main
+    <div
       dir={isArabic ? "rtl" : "ltr"}
       lang={isArabic ? "ar" : "en"}
       className="min-h-screen bg-stone-50 text-stone-900 dark:bg-stone-950 dark:text-stone-100"
@@ -125,7 +125,7 @@ function CommunityGuidelinesPage() {
                       <div className="flex flex-wrap items-center gap-3">
                         <span
                           dir="ltr"
-                          className="inline-flex h-7 min-w-9 items-center justify-center rounded-lg bg-stone-100 px-2 text-xs font-bold tabular-nums text-stone-500 dark:bg-stone-800 dark:text-stone-400"
+                          className="inline-flex h-7 min-w-9 items-center justify-center rounded-lg bg-stone-100 px-2 text-xs font-bold tabular-nums text-stone-600 dark:bg-stone-800 dark:text-stone-400"
                         >
                           {section.number}
                         </span>
@@ -228,7 +228,7 @@ function CommunityGuidelinesPage() {
           </div>
         </div>
       </div>
-    </main>
+    </div>
   );
 }
 

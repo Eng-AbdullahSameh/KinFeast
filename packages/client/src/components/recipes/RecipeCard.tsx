@@ -61,6 +61,11 @@ interface RecipeCardProps {
   recipe: RecipeCardData;
   ingredientMatch?: RecipeCardIngredientMatch;
   engagement?: RecipeCardEngagement;
+  /**
+   * Above-the-fold cards load their photo immediately and at high priority,
+   * so the first image on the page is not queued behind the rest.
+   */
+  priority?: boolean;
 }
 
 /** Difficulty is shown as a 3-step meter instead of a traffic-light badge. */
@@ -86,6 +91,7 @@ function RecipeCard({
   recipe,
   ingredientMatch,
   engagement,
+  priority = false,
 }: RecipeCardProps) {
   const { language } = useLanguage();
   const { user } = useAuth();
@@ -153,7 +159,8 @@ function RecipeCard({
             sizes={getCardImageSources(recipe.recipe_image).sizes}
             decoding="async"
             alt={recipe.title}
-            loading="lazy"
+            loading={priority ? "eager" : "lazy"}
+            fetchPriority={priority ? "high" : "auto"}
             className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.04] motion-reduce:transition-none motion-reduce:group-hover:scale-100"
             onError={(event) => {
               const img = event.currentTarget;
@@ -247,7 +254,6 @@ function RecipeCard({
           <Link
             to={`/recipes/${recipe.slug}`}
             className="focus:outline-none"
-            aria-label={`${t.accessibility.openRecipe}: ${recipe.title}`}
           >
             {recipe.title}
             {/* Stretched link: the whole card is clickable */}
@@ -262,7 +268,10 @@ function RecipeCard({
           </span>
         </p>
 
-        <p className="mt-3 line-clamp-2 flex-1 text-sm leading-6 text-stone-600 dark:text-stone-400">
+        <p
+          dir="auto"
+          className="mt-3 line-clamp-2 flex-1 text-sm leading-6 text-stone-600 dark:text-stone-400"
+        >
           {recipe.description || t.card.noDescription}
         </p>
 
@@ -318,17 +327,20 @@ function RecipeCard({
           <div className="mt-4 flex items-center gap-3 rounded-xl bg-stone-50 px-3 py-2 text-[11px] font-medium text-stone-600 dark:bg-stone-800/60 dark:text-stone-300">
             <span className="flex items-center gap-1">
               <Eye size={13} aria-hidden="true" />
+              <span className="sr-only">{t.card.views}: </span>
               {engagement.views}
             </span>
 
             <span className="flex items-center gap-1">
               <Heart size={13} aria-hidden="true" />
+              <span className="sr-only">{t.card.likes}: </span>
               {engagement.likes}
             </span>
 
             {engagement.rating && (
-              <span className="ms-auto flex items-center gap-1 text-orange-600 dark:text-orange-400">
+              <span className="ms-auto flex items-center gap-1 text-orange-700 dark:text-orange-400">
                 <Star size={13} className="fill-current" aria-hidden="true" />
+                <span className="sr-only">{t.card.rating}: </span>
                 {engagement.rating}
               </span>
             )}

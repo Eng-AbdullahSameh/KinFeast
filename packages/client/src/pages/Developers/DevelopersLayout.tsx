@@ -86,16 +86,18 @@ function DevelopersLayout() {
   );
 
   return (
-    <main className="min-h-[calc(100vh-5rem)] bg-stone-50 dark:bg-stone-950">
+    <div className="min-h-[calc(100vh-5rem)] bg-stone-50 dark:bg-stone-950">
       <div className="border-b border-stone-200 bg-white dark:border-stone-800 dark:bg-stone-900">
         <div className="page-container py-10 sm:py-12">
           <span className="inline-flex rounded-full bg-orange-500/10 px-3 py-1.5 text-xs font-semibold text-orange-700 dark:text-orange-400">
             {t.badge}
           </span>
 
-          <h1 className="mt-4 text-3xl font-bold tracking-tight text-stone-950 dark:text-white sm:text-4xl">
+          {/* The page's own title is the h1 on every docs page; this is the
+              section header, so it is not a second one. */}
+          <p className="mt-4 text-3xl font-bold tracking-tight text-stone-950 dark:text-white sm:text-4xl">
             {t.title}
-          </h1>
+          </p>
 
           <p className="mt-3 max-w-2xl text-stone-600 dark:text-stone-400">
             {t.subtitle}
@@ -144,7 +146,7 @@ function DevelopersLayout() {
           </div>
         </div>
       </div>
-    </main>
+    </div>
   );
 }
 

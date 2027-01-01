@@ -97,7 +97,7 @@ function TrendingPage() {
         </div>
       </section>
 
-      <main className="page-container py-10 sm:py-12 lg:py-16">
+      <div className="page-container py-10 sm:py-12 lg:py-16">
         {/* Loading */}
         {isLoading && (
           <section aria-label={t.loading.title}>
@@ -221,13 +221,14 @@ function TrendingPage() {
                   <RecipeCard
                     recipe={recipe}
                     engagement={getCardEngagement(recipe)}
+                    priority={index < 4}
                   />
                 </div>
               ))}
             </div>
           </section>
         )}
-      </main>
+      </div>
     </div>
   );
 }

@@ -215,6 +215,51 @@
     />
 
     <!-- =========================
+         STRUCTURED DATA (SITE)
+         ========================= -->
+
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "Organization",
+            "@id": "https://kinfeast.vercel.app/#organization",
+            "name": "KinFeast",
+            "url": "https://kinfeast.vercel.app/",
+            "description": "KinFeast is a recipe platform where home cooks and chefs share recipes, discover new dishes and find the chefs behind the food.",
+            "logo": {
+              "@type": "ImageObject",
+              "url": "https://kinfeast.vercel.app/favicon.png"
+            },
+            "founder": {
+              "@type": "Person",
+              "name": "Abdullah Sameh"
+            }
+          },
+          {
+            "@type": "WebSite",
+            "@id": "https://kinfeast.vercel.app/#website",
+            "url": "https://kinfeast.vercel.app/",
+            "name": "KinFeast",
+            "publisher": {
+              "@id": "https://kinfeast.vercel.app/#organization"
+            },
+            "inLanguage": ["en", "ar"],
+            "potentialAction": {
+              "@type": "SearchAction",
+              "target": {
+                "@type": "EntryPoint",
+                "urlTemplate": "https://kinfeast.vercel.app/recipes?search={search_term_string}"
+              },
+              "query-input": "required name=search_term_string"
+            }
+          }
+        ]
+      }
+    </script>
+
+    <!-- =========================
          TITLE
          ========================= -->
 

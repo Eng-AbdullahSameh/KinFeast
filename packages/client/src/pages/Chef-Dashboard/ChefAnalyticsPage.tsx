@@ -165,7 +165,7 @@ function ChefAnalyticsPage() {
   ];
 
   return (
-    <main className="min-h-[calc(100vh-5rem)] bg-stone-50 dark:bg-stone-950">
+    <div className="min-h-[calc(100vh-5rem)] bg-stone-50 dark:bg-stone-950">
       <div className="page-container py-10 sm:py-14">
         <div className="mb-10 flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
           <div>
@@ -456,7 +456,7 @@ function ChefAnalyticsPage() {
           </>
         )}
       </div>
-    </main>
+    </div>
   );
 }
 

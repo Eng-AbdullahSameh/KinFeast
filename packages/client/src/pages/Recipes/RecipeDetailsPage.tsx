@@ -37,6 +37,8 @@ import { ReviewsSection } from "./../../features/recipe-details/components/Revie
 import { RecipeErrorState } from "./../../features/recipe-details/components/RecipeErrorState";
 import { useDocumentTitle } from "../../hooks/useDocumentTitle";
 import { useStructuredData } from "../../hooks/useStructuredData";
+import { useMetaDescription } from "../../hooks/useMetaDescription";
+import { getSchemaImageUrl } from "../../utils/cardImage";
 import RecipeNotFoundPage from "./RecipeNotFoundPage";
 
 function RecipeDetailsPage() {
@@ -94,7 +96,12 @@ function RecipeDetailsPage() {
       "@type": "Recipe",
       name: recipe.title,
       description: recipe.description ?? undefined,
-      image: recipe.recipe_image ?? undefined,
+      image: recipe.recipe_image
+        ? getSchemaImageUrl(recipe.recipe_image)
+        : undefined,
+      url: `https://kinfeast.vercel.app/recipes/${recipe.slug}`,
+      mainEntityOfPage: `https://kinfeast.vercel.app/recipes/${recipe.slug}`,
+      inLanguage: language,
       recipeCategory: recipe.category_name ?? undefined,
       author: {
         "@type": "Person",
@@ -117,9 +124,53 @@ function RecipeDetailsPage() {
             }
           : undefined,
     };
-  }, [details.recipe, details.reviews]);
+  }, [details.recipe, details.reviews, language]);
 
   useStructuredData(structuredData);
+
+  useMetaDescription(
+    details.recipe
+      ? details.recipe.description?.trim() ||
+          `${details.recipe.title} - a ${details.recipe.difficulty.toLowerCase()} recipe${
+            details.recipe.cooking_time
+              ? ` ready in ${details.recipe.cooking_time} minutes`
+              : ""
+          } on KinFeast, by ${details.recipe.author_name}.`
+      : null,
+  );
+
+  const breadcrumbData = useMemo(() => {
+    const recipe = details.recipe;
+
+    if (!recipe) return null;
+
+    return {
+      "@context": "https://schema.org",
+      "@type": "BreadcrumbList",
+      itemListElement: [
+        {
+          "@type": "ListItem",
+          position: 1,
+          name: language === "ar" ? "الرئيسية" : "Home",
+          item: "https://kinfeast.vercel.app/",
+        },
+        {
+          "@type": "ListItem",
+          position: 2,
+          name: language === "ar" ? "الوصفات" : "Recipes",
+          item: "https://kinfeast.vercel.app/recipes",
+        },
+        {
+          "@type": "ListItem",
+          position: 3,
+          name: recipe.title,
+          item: `https://kinfeast.vercel.app/recipes/${recipe.slug}`,
+        },
+      ],
+    };
+  }, [details.recipe, language]);
+
+  useStructuredData(breadcrumbData, "kinfeast-breadcrumb-schema");
 
   const instructionSteps = useMemo(
     () => parseInstructions(details.recipe?.instructions),
@@ -206,7 +257,7 @@ function RecipeDetailsPage() {
   const canReview = String(user?.id) !== String(recipe.author_id);
 
   return (
-    <main className="overflow-hidden bg-gradient-to-br from-stone-50 via-orange-50/30 to-stone-50 dark:from-stone-950 dark:via-stone-900 dark:to-stone-950">
+    <div className="overflow-hidden bg-gradient-to-br from-stone-50 via-orange-50/30 to-stone-50 dark:from-stone-950 dark:via-stone-900 dark:to-stone-950">
       {/* Hero */}
       <section className="page-container py-8 sm:py-10 lg:py-14 print:py-0">
         <Link
@@ -249,7 +300,10 @@ function RecipeDetailsPage() {
             </p>
 
             {recipe.description && (
-              <p className="mt-6 max-w-2xl text-base leading-8 text-stone-600 dark:text-stone-400">
+              <p
+                dir="auto"
+                className="mt-6 max-w-2xl text-base leading-8 text-stone-600 dark:text-stone-400"
+              >
                 {recipe.description}
               </p>
             )}
@@ -377,7 +431,7 @@ function RecipeDetailsPage() {
         t={t}
       />
       </div>
-    </main>
+    </div>
   );
 }
 

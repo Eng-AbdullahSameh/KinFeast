@@ -205,7 +205,7 @@ function CookWithWhatYouHavePage() {
   }, [ingredients, t.error.description]);
 
   return (
-    <main
+    <div
       dir={isArabic ? "rtl" : "ltr"}
       className="min-h-screen bg-stone-50 pb-20 pt-10 dark:bg-stone-950"
     >
@@ -567,7 +567,7 @@ function CookWithWhatYouHavePage() {
           </>
         )}
       </div>
-    </main>
+    </div>
   );
 }
 

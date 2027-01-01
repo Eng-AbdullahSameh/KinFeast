@@ -176,7 +176,7 @@ function BusinessShell({ children }: BusinessShellProps) {
               type="button"
               onClick={toggleTheme}
               aria-label={theme === "dark" ? t.switchToLight : t.switchToDark}
-              className="rounded-full p-2.5 text-stone-700 transition-colors hover:bg-stone-200 hover:text-stone-950 dark:text-stone-200 dark:hover:bg-stone-800 dark:hover:text-white"
+              className="tap-target rounded-full p-2.5 text-stone-700 transition-colors hover:bg-stone-200 hover:text-stone-950 dark:text-stone-200 dark:hover:bg-stone-800 dark:hover:text-white"
             >
               {theme === "dark" ? (
                 <Sun size={19} strokeWidth={2} />
@@ -200,7 +200,7 @@ function BusinessShell({ children }: BusinessShellProps) {
               aria-label={isMenuOpen ? t.closeMenu : t.openMenu}
               aria-expanded={isMenuOpen}
               aria-controls="business-mobile-navigation"
-              className="rounded-full p-2.5 text-stone-700 transition-colors hover:bg-stone-200 hover:text-stone-950 dark:text-stone-200 dark:hover:bg-stone-800 dark:hover:text-white lg:hidden"
+              className="tap-target rounded-full p-2.5 text-stone-700 transition-colors hover:bg-stone-200 hover:text-stone-950 dark:text-stone-200 dark:hover:bg-stone-800 dark:hover:text-white lg:hidden"
             >
               <span className="relative block h-[22px] w-[22px]">
                 <Menu
@@ -265,7 +265,7 @@ function BusinessShell({ children }: BusinessShellProps) {
               type="button"
               onClick={() => setIsMenuOpen(false)}
               aria-label={t.closeMenu}
-              className="rounded-full p-2.5 text-stone-700 transition-colors hover:bg-stone-200 hover:text-stone-950 dark:text-stone-200 dark:hover:bg-stone-800 dark:hover:text-white"
+              className="tap-target rounded-full p-2.5 text-stone-700 transition-colors hover:bg-stone-200 hover:text-stone-950 dark:text-stone-200 dark:hover:bg-stone-800 dark:hover:text-white"
             >
               <X size={22} strokeWidth={2} />
             </button>

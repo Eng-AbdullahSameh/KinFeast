@@ -252,7 +252,7 @@ export default function PrivacyPolicyPage() {
             </div>
 
             <div>
-              <p className="mb-3 text-xs font-bold uppercase tracking-[0.22em] text-orange-600 dark:text-orange-400">
+              <p className="mb-3 text-xs font-bold uppercase tracking-[0.22em] text-orange-700 dark:text-orange-400">
                 KINFEAST · {isArabic ? "الخصوصية والثقة" : "PRIVACY & TRUST"}
               </p>
 
@@ -279,7 +279,7 @@ export default function PrivacyPolicyPage() {
 
       <div className="page-container grid gap-10 py-12 lg:grid-cols-[260px_minmax(0,1fr)] lg:gap-14 lg:py-16">
         <aside className="h-fit rounded-2xl border border-stone-200 bg-white p-5 dark:border-stone-800 dark:bg-stone-900 lg:sticky lg:top-28">
-          <p className="mb-4 text-xs font-bold uppercase tracking-widest text-stone-400">
+          <p className="mb-4 text-xs font-bold uppercase tracking-widest text-stone-600">
             {isArabic ? "في هذه الصفحة" : "ON THIS PAGE"}
           </p>
 
@@ -299,7 +299,7 @@ export default function PrivacyPolicyPage() {
           </nav>
         </aside>
 
-        <main className="min-w-0">
+        <div className="min-w-0">
           <div className="mb-8 rounded-2xl border border-orange-200/70 bg-orange-50/70 p-5 dark:border-orange-400/20 dark:bg-orange-400/5 sm:p-6">
             <div className="flex items-start gap-3">
               <ShieldCheck className="mt-0.5 shrink-0 text-orange-600 dark:text-orange-400" size={21} />
@@ -396,7 +396,7 @@ export default function PrivacyPolicyPage() {
               {isArabic ? "تواصل معنا" : "Contact us"}
             </Link>
           </div>
-        </main>
+        </div>
       </div>
     </div>
   );

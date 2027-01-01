@@ -240,7 +240,7 @@ function Navbar() {
               setIsProfileOpen(false);
             }}
             aria-label={t.search}
-            className="rounded-full p-2.5 text-stone-700 transition-colors hover:bg-stone-200 hover:text-stone-950 dark:text-stone-200 dark:hover:bg-stone-800 dark:hover:text-white"
+            className="tap-target rounded-full p-2.5 text-stone-700 transition-colors hover:bg-stone-200 hover:text-stone-950 dark:text-stone-200 dark:hover:bg-stone-800 dark:hover:text-white"
           >
             <Search size={19} strokeWidth={2} />
           </button>
@@ -256,7 +256,7 @@ function Navbar() {
             <Link
               to="/notifications"
               aria-label={translations[language].notifications.docTitle}
-              className="relative rounded-full p-2.5 text-stone-700 transition-colors hover:bg-stone-200 hover:text-stone-950 dark:text-stone-200 dark:hover:bg-stone-800 dark:hover:text-white"
+              className="relative tap-target rounded-full p-2.5 text-stone-700 transition-colors hover:bg-stone-200 hover:text-stone-950 dark:text-stone-200 dark:hover:bg-stone-800 dark:hover:text-white"
             >
               <Bell size={19} strokeWidth={2} />
               {unreadNotifications > 0 && (
@@ -378,7 +378,7 @@ function Navbar() {
             aria-label={t.menu}
             aria-expanded={isMenuOpen}
             aria-controls="mobile-navigation"
-            className="relative rounded-full p-2.5 text-stone-700 transition-colors hover:bg-stone-200 hover:text-stone-950 dark:text-stone-200 dark:hover:bg-stone-800 dark:hover:text-white md:hidden"
+            className="relative tap-target rounded-full p-2.5 text-stone-700 transition-colors hover:bg-stone-200 hover:text-stone-950 dark:text-stone-200 dark:hover:bg-stone-800 dark:hover:text-white md:hidden"
           >
             <span className="relative block h-[22px] w-[22px]">
               <Menu
@@ -459,7 +459,7 @@ function Navbar() {
               type="button"
               onClick={closeMobileMenu}
               aria-label={t.closeMenu}
-              className="rounded-full p-2.5 text-stone-700 transition-colors hover:bg-stone-200 hover:text-stone-950 dark:text-stone-200 dark:hover:bg-stone-800 dark:hover:text-white"
+              className="tap-target rounded-full p-2.5 text-stone-700 transition-colors hover:bg-stone-200 hover:text-stone-950 dark:text-stone-200 dark:hover:bg-stone-800 dark:hover:text-white"
             >
               <X size={22} strokeWidth={2} />
             </button>

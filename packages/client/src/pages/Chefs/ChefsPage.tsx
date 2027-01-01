@@ -287,7 +287,7 @@ function ChefsPage() {
       </section>
 
       {/* Main */}
-      <main className="page-container py-10 sm:py-12 lg:py-16">
+      <div className="page-container py-10 sm:py-12 lg:py-16">
         {/* Result header */}
         <div className="mb-7 flex items-center justify-between gap-4">
           <div>
@@ -379,11 +379,13 @@ function ChefsPage() {
                 const isFollowLoading =
                   Boolean(followLoading[chefId]);
 
+                // The card is not a link: the follow control sits inside it,
+                // and a link inside a link cannot be reached or read properly.
+                // The chef's name carries a stretched link instead.
                 return (
-                  <Link
-                    to={`/chefs/${encodeURIComponent(chef.username)}`}
+                  <article
                     key={chef.id}
-                    className="group relative cursor-pointer overflow-hidden rounded-3xl border border-stone-200/80 bg-white p-6 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-orange-200 hover:shadow-xl hover:shadow-stone-900/5 dark:border-stone-800 dark:bg-stone-900 dark:hover:border-orange-900/70"
+                    className="group relative overflow-hidden rounded-3xl border border-stone-200/80 bg-white p-6 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-orange-200 hover:shadow-xl hover:shadow-stone-900/5 dark:border-stone-800 dark:bg-stone-900 dark:hover:border-orange-900/70"
                   >
                     <div className="absolute right-0 top-0 h-32 w-32 rounded-full bg-orange-500/5 blur-2xl transition-opacity group-hover:opacity-100" />
 
@@ -401,10 +403,23 @@ function ChefsPage() {
                     {/* Name / Bio */}
                     <div className="relative mt-5">
                       <h2 className="text-xl font-black text-stone-950 dark:text-white">
-                        {chef.name}
+                        <Link
+                          to={`/chefs/${encodeURIComponent(chef.username)}`}
+                          className="focus:outline-none"
+                        >
+                          {chef.name}
+                          {/* Stretched link: the whole card opens the profile */}
+                          <span
+                            className="absolute inset-0 z-0"
+                            aria-hidden="true"
+                          />
+                        </Link>
                       </h2>
 
-                      <p className="mt-2 min-h-[48px] text-sm leading-6 text-stone-500 dark:text-stone-400">
+                      <p
+                        dir="auto"
+                        className="mt-2 min-h-[48px] text-sm leading-6 text-stone-500 dark:text-stone-400"
+                      >
                         {chef.bio || t.card.defaultBio}
                       </p>
                     </div>
@@ -441,7 +456,7 @@ function ChefsPage() {
                     </div>
 
                     {/* Action */}
-                    <div className="relative mt-6">
+                    <div className="relative z-10 mt-6">
                       {!isAuthenticated ? (
                         <Link
                           to="/login"
@@ -495,7 +510,7 @@ function ChefsPage() {
                         </button>
                       )}
                     </div>
-                  </Link>
+                  </article>
                 );
               })}
             </div>
@@ -527,7 +542,7 @@ function ChefsPage() {
             </p>
           </div>
         )}
-      </main>
+      </div>
     </div>
   );
 }

@@ -224,7 +224,7 @@ export default function AdminRecipesPage() {
   };
 
   return (
-    <main className="min-h-[calc(100vh-72px)] bg-stone-100 dark:bg-stone-950">
+    <div className="min-h-[calc(100vh-72px)] bg-stone-100 dark:bg-stone-950">
       <div className="mx-auto max-w-[1600px] p-5 sm:p-7 lg:p-8">
         {/* Header */}
         <section className="mb-8">
@@ -872,6 +872,6 @@ export default function AdminRecipesPage() {
           </div>
         </div>
       )}
-    </main>
+    </div>
   );
 }

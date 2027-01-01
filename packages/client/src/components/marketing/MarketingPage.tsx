@@ -60,7 +60,7 @@ function MarketingPage({
   }, []);
 
   return (
-    <main
+    <div
       dir={isArabic ? "rtl" : "ltr"}
       className="min-h-screen overflow-hidden bg-stone-50 text-stone-900 dark:bg-stone-950 dark:text-stone-100"
     >
@@ -217,7 +217,7 @@ function MarketingPage({
           </section>
         </div>
       </section>
-    </main>
+    </div>
   );
 }
 

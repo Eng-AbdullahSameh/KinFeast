@@ -228,7 +228,7 @@ function SettingsPage() {
     }`;
 
   return (
-    <main className="min-h-[calc(100vh-5rem)] bg-stone-50 dark:bg-stone-950">
+    <div className="min-h-[calc(100vh-5rem)] bg-stone-50 dark:bg-stone-950">
       <div className="page-container py-10 sm:py-14">
         <div className="mb-8">
           <span className="inline-flex rounded-full bg-orange-500/10 px-3 py-1.5 text-xs font-semibold text-orange-700 dark:text-orange-400">
@@ -679,7 +679,7 @@ function SettingsPage() {
           </section>
         </div>
       </div>
-    </main>
+    </div>
   );
 }
 

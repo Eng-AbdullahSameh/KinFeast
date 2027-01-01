@@ -57,7 +57,7 @@ function CategoriesPage() {
 
   const [currentPage, setCurrentPage] = useState(1);
 
-  const categoriesSectionRef = useRef<HTMLElement>(null);
+  const categoriesSectionRef = useRef<HTMLDivElement>(null);
 
   const loadCategories = useCallback(async () => {
     setIsLoading(true);
@@ -235,7 +235,7 @@ function CategoriesPage() {
       </section>
 
       {/* Categories */}
-      <main
+      <div
         ref={categoriesSectionRef}
         className="page-container py-12 sm:py-16 lg:py-20"
       >
@@ -449,7 +449,7 @@ function CategoriesPage() {
             </button>
           </div>
         </section>
-      </main>
+      </div>
     </div>
   );
 }

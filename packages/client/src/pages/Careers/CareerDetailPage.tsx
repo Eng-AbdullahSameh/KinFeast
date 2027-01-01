@@ -22,6 +22,7 @@ import {
 } from "../../components/careers/ui";
 import { useAuth } from "../../hooks/useAuth";
 import { useDocumentTitle } from "../../hooks/useDocumentTitle";
+import { useMetaDescription } from "../../hooks/useMetaDescription";
 
 function CareerDetailPage() {
   const { slug = "" } = useParams();
@@ -38,6 +39,14 @@ function CareerDetailPage() {
 
   useDocumentTitle(
     job ? `${job.title} | ${job.org_name} | KinFeast` : "Careers | KinFeast",
+  );
+
+  useMetaDescription(
+    job
+      ? `${job.title} at ${job.org_name}${
+          job.location ? ` in ${job.location}` : ""
+        } - a food job posted on KinFeast. Chefs apply with their KinFeast profile.`
+      : null,
   );
 
   useEffect(() => {
@@ -72,15 +81,15 @@ function CareerDetailPage() {
 
   if (loading) {
     return (
-      <main className="flex min-h-[60vh] items-center justify-center text-stone-600 dark:text-stone-300">
+      <div className="flex min-h-[60vh] items-center justify-center text-stone-600 dark:text-stone-300">
         {tr("Loading...", "جاري التحميل...")}
-      </main>
+      </div>
     );
   }
 
   if (missing || !job) {
     return (
-      <main
+      <div
         dir={isArabic ? "rtl" : "ltr"}
         className="mx-auto max-w-xl px-4 py-24 text-center"
       >
@@ -96,14 +105,14 @@ function CareerDetailPage() {
         <Link to="/careers" className={`${primaryButton} mt-6`}>
           {tr("Back to careers", "العودة إلى الوظائف")}
         </Link>
-      </main>
+      </div>
     );
   }
 
   const salary = formatSalary(job);
 
   return (
-    <main
+    <div
       dir={isArabic ? "rtl" : "ltr"}
       className="min-h-screen bg-stone-50 px-4 py-10 dark:bg-stone-950"
     >
@@ -249,7 +258,7 @@ function CareerDetailPage() {
           )}
         </section>
       </div>
-    </main>
+    </div>
   );
 }
 

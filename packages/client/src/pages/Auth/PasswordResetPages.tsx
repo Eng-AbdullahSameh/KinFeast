@@ -18,11 +18,11 @@ const labelClass =
 
 function Shell({ children }: { children: React.ReactNode }) {
   return (
-    <main className="flex min-h-[calc(100vh-5rem)] items-start justify-center bg-stone-50 px-4 py-14 dark:bg-stone-950">
+    <div className="flex min-h-[calc(100vh-5rem)] items-start justify-center bg-stone-50 px-4 py-14 dark:bg-stone-950">
       <div className="w-full max-w-md rounded-3xl border border-stone-200 bg-white p-7 shadow-sm dark:border-stone-800 dark:bg-stone-900 sm:p-9">
         {children}
       </div>
-    </main>
+    </div>
   );
 }
 

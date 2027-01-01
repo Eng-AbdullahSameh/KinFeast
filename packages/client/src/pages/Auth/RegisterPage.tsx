@@ -85,6 +85,12 @@ export default function RegisterPage() {
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [consent, setConsent] = useState(false);
   const [error, setError] = useState("");
+  // Step 1 messages sit under the field they belong to, so an empty submit
+  // shows what is missing where the visitor is looking.
+  const [fieldErrors, setFieldErrors] = useState<{
+    name?: string;
+    email?: string;
+  }>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isLoadingSources, setIsLoadingSources] = useState(false);
   const [marketingSources, setMarketingSources] = useState<MarketingSource[]>(
@@ -253,6 +259,28 @@ export default function RegisterPage() {
 
   const handleNext = () => {
     setError("");
+
+    if (step === 1) {
+      const nameError = name.trim() ? "" : t.validation.nameRequired;
+      const emailError = !email.trim()
+        ? t.validation.emailRequired
+        : !validateEmail(email)
+          ? t.validation.emailInvalid
+          : "";
+
+      setFieldErrors({
+        name: nameError || undefined,
+        email: emailError || undefined,
+      });
+
+      if (nameError || emailError) {
+        document
+          .getElementById(nameError ? "register-name" : "register-email")
+          ?.focus();
+        return;
+      }
+    }
+
     const validationError = validateStep(step);
 
     if (validationError) {
@@ -413,7 +441,7 @@ export default function RegisterPage() {
             />
 
             <div className="relative flex h-full flex-col justify-between p-10 xl:p-12">
-              <div className="inline-flex w-fit items-center gap-2 rounded-full border border-orange-700/20 bg-orange-600/20 px-3.5 py-2 text-xs font-semibold tracking-wide text-orange-700 dark:border-orange-400/20 dark:bg-orange-400/10 dark:text-orange-300">
+              <div className="inline-flex w-fit items-center gap-2 rounded-full border border-orange-700/20 bg-orange-600/20 px-3.5 py-2 text-xs font-semibold tracking-wide text-orange-800 dark:border-orange-400/20 dark:bg-orange-400/10 dark:text-orange-300">
                 <Sparkles size={14} />
                 {t.eyebrow}
               </div>
@@ -458,7 +486,12 @@ export default function RegisterPage() {
 
                 <div
                   className="flex items-center gap-1.5"
-                  aria-label={`${t.stepLabel} ${step} ${t.ofLabel} 4`}
+                  role="progressbar"
+                  aria-valuemin={1}
+                  aria-valuemax={4}
+                  aria-valuenow={step}
+                  aria-valuetext={`${t.stepLabel} ${step} ${t.ofLabel} 4`}
+                  aria-label={`${t.stepLabel} ${t.ofLabel} 4`}
                 >
                   {[1, 2, 3, 4].map((stepNumber) => (
                     <div
@@ -534,7 +567,17 @@ export default function RegisterPage() {
                             id="register-name"
                             type="text"
                             value={name}
-                            onChange={(event) => setName(event.target.value)}
+                            onChange={(event) => {
+                              setName(event.target.value);
+                              setFieldErrors((current) => ({
+                                ...current,
+                                name: undefined,
+                              }));
+                            }}
+                            aria-invalid={Boolean(fieldErrors.name)}
+                            aria-describedby={
+                              fieldErrors.name ? "register-name-error" : undefined
+                            }
                             placeholder={t.detailsStep.namePlaceholder}
                             autoComplete="name"
                             className={`w-full rounded-2xl border border-stone-200 bg-stone-50 py-3.5 text-sm text-stone-900 outline-none transition placeholder:text-stone-400 focus:border-orange-400 focus:bg-white focus:ring-4 focus:ring-orange-500/10 dark:border-stone-700 dark:bg-stone-950 dark:text-white dark:focus:border-orange-500 dark:focus:bg-stone-950 ${
@@ -542,6 +585,15 @@ export default function RegisterPage() {
                             }`}
                           />
                         </div>
+
+                        {fieldErrors.name && (
+                          <p
+                            id="register-name-error"
+                            className="mt-1.5 text-xs font-semibold text-red-600 dark:text-red-400"
+                          >
+                            {fieldErrors.name}
+                          </p>
+                        )}
                       </div>
 
                       <div>
@@ -563,7 +615,19 @@ export default function RegisterPage() {
                             id="register-email"
                             type="email"
                             value={email}
-                            onChange={(event) => setEmail(event.target.value)}
+                            onChange={(event) => {
+                              setEmail(event.target.value);
+                              setFieldErrors((current) => ({
+                                ...current,
+                                email: undefined,
+                              }));
+                            }}
+                            aria-invalid={Boolean(fieldErrors.email)}
+                            aria-describedby={
+                              fieldErrors.email
+                                ? "register-email-error"
+                                : undefined
+                            }
                             placeholder={t.detailsStep.emailPlaceholder}
                             autoComplete="email"
                             className={`w-full rounded-2xl border border-stone-200 bg-stone-50 py-3.5 text-sm text-stone-900 outline-none transition placeholder:text-stone-400 focus:border-orange-400 focus:bg-white focus:ring-4 focus:ring-orange-500/10 dark:border-stone-700 dark:bg-stone-950 dark:text-white dark:focus:border-orange-500 dark:focus:bg-stone-950 ${
@@ -571,6 +635,15 @@ export default function RegisterPage() {
                             }`}
                           />
                         </div>
+
+                        {fieldErrors.email && (
+                          <p
+                            id="register-email-error"
+                            className="mt-1.5 text-xs font-semibold text-red-600 dark:text-red-400"
+                          >
+                            {fieldErrors.email}
+                          </p>
+                        )}
                       </div>
                     </div>
                   )}
@@ -1128,7 +1201,7 @@ export default function RegisterPage() {
                   {t.hasAccount}{" "}
                   <Link
                     to="/login"
-                    className="font-bold text-orange-600 transition-colors hover:text-orange-500 dark:text-orange-400"
+                    className="font-bold text-orange-700 transition-colors hover:text-orange-600 dark:text-orange-400"
                   >
                     {t.signIn}
                   </Link>
@@ -1138,7 +1211,7 @@ export default function RegisterPage() {
               <div className="mt-5 text-center">
                 <Link
                   to="/"
-                  className="inline-flex items-center gap-2 text-xs font-medium text-stone-400 transition-colors hover:text-stone-700 focus:outline-none focus:ring-2 focus:ring-orange-500/20 dark:hover:text-stone-200"
+                  className="inline-flex items-center gap-2 text-xs font-medium text-stone-600 transition-colors hover:text-stone-800 focus:outline-none focus:ring-2 focus:ring-orange-500/20 dark:text-stone-400 dark:hover:text-stone-200"
                 >
                   {isArabic ? (
                     <ArrowRight size={14} />
