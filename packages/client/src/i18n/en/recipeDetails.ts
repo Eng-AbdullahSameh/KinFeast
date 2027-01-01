@@ -88,6 +88,15 @@ export const recipeDetails = {
 
   emptyIngredients: "No ingredients have been added yet.",
 
+  reviewCount: {
+    zero: "No reviews",
+    one: "1 review",
+    two: "2 reviews",
+    few: "{count} reviews",
+    many: "{count} reviews",
+    other: "{count} reviews",
+  },
+
   media: {
     image: "Image",
     video: "Video",

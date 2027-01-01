@@ -89,7 +89,12 @@ export function ReviewItem({
     <article className="rounded-[1.5rem] bg-white p-5 ring-1 ring-stone-900/10 dark:bg-stone-900 dark:ring-white/10">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <p className="font-semibold text-stone-900 dark:text-stone-100">
+          {/* dir="auto" so an English name stays left-to-right inside the
+              Arabic page, and an Arabic name still reads right-to-left. */}
+          <p
+            dir="auto"
+            className="font-semibold text-stone-900 dark:text-stone-100"
+          >
             {review.user_name}
           </p>
           <p className="mt-1 text-xs text-stone-600 dark:text-stone-300">
@@ -112,6 +117,7 @@ export function ReviewItem({
           <textarea
             value={comment}
             onChange={(event) => setComment(event.target.value)}
+            dir="auto"
             rows={3}
             aria-label={labels.edit}
             className="mt-3 w-full resize-none rounded-xl border border-stone-200 bg-stone-50 px-4 py-3 text-sm text-stone-900 outline-none transition focus:border-orange-400 focus:ring-2 focus:ring-orange-500/10 dark:border-stone-700 dark:bg-stone-950 dark:text-white"
@@ -139,7 +145,10 @@ export function ReviewItem({
       ) : (
         <>
           {review.comment && (
-            <p className="mt-4 text-sm leading-7 text-stone-600 dark:text-stone-400">
+            <p
+              dir="auto"
+              className="mt-4 text-sm leading-7 text-stone-600 dark:text-stone-400"
+            >
               {review.comment}
             </p>
           )}

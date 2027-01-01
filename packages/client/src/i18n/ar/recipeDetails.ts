@@ -88,6 +88,15 @@ export const recipeDetails = {
 
   emptyIngredients: "لم تُضَف مكوّنات إلى هذه الوصفة بعد.",
 
+  reviewCount: {
+    zero: "لا توجد تقييمات",
+    one: "تقييم واحد",
+    two: "تقييمان",
+    few: "{count} تقييمات",
+    many: "{count} تقييمًا",
+    other: "{count} تقييم",
+  },
+
   media: {
     image: "صورة",
     video: "فيديو",

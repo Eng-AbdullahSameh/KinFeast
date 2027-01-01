@@ -6,7 +6,10 @@ import { ReviewForm } from "./ReviewForm";
 import { ReviewItem } from "./ReviewItem";
 import { ReviewsModal } from "./ReviewsModal";
 import { Card } from "../../../components/ui/Card";
-import { computeAverageRating } from "../utils";
+import {
+  computeAverageRating,
+  formatCount as formatPluralCount,
+} from "../utils";
 import { type RecipeReview } from "../../../api/recipe-details.api";
 import { formatCount } from "../../../utils/formatCount";
 
@@ -47,6 +50,14 @@ interface ReviewsSectionProps {
       paginationLabel: string;
       close: string;
       [key: string]: string;
+    };
+    reviewCount: {
+      zero: string;
+      one: string;
+      two: string;
+      few: string;
+      many: string;
+      other: string;
     };
     actions: {
       loginToLike: string;
@@ -100,8 +111,7 @@ export function ReviewsSection({
           </div>
 
           <p className="mt-4 text-sm text-emerald-800 dark:text-emerald-200">
-            {formatCount(reviews.length)}{" "}
-            {reviews.length === 1 ? "review" : "reviews"}
+            {formatPluralCount(reviews.length, t.reviewCount, language)}
           </p>
         </Card>
 
