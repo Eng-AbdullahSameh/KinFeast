@@ -68,6 +68,26 @@ export const recipeDetails = {
     step: "Step",
   },
 
+  ingredientCount: {
+    zero: "No ingredients",
+    one: "1 ingredient",
+    two: "2 ingredients",
+    few: "{count} ingredients",
+    many: "{count} ingredients",
+    other: "{count} ingredients",
+  },
+
+  stepCount: {
+    zero: "No steps",
+    one: "1 step",
+    two: "2 steps",
+    few: "{count} steps",
+    many: "{count} steps",
+    other: "{count} steps",
+  },
+
+  emptyIngredients: "No ingredients have been added yet.",
+
   media: {
     image: "Image",
     video: "Video",

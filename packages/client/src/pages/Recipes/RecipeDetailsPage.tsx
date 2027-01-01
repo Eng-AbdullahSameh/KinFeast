@@ -21,6 +21,7 @@ import { useShare } from "./../../features/recipe-details/hooks/useShare";
 import {
   parseInstructions,
   formatRecipeDate,
+  formatCount,
 } from "./../../features/recipe-details/utils";
 
 import { RecipeHero } from "./../../features/recipe-details/components/RecipeHero";
@@ -335,12 +336,21 @@ function RecipeDetailsPage() {
           <IngredientsPanel
             ingredients={details.ingredients}
             title={t.labels.ingredients}
-            emptyMessage="No ingredients have been added yet."
+            countLabel={formatCount(
+              details.ingredients.length,
+              t.ingredientCount,
+              language,
+            )}
+            emptyMessage={t.emptyIngredients}
           />
           <InstructionsPanel
             steps={instructionSteps}
             title={t.labels.instructions}
-            stepLabel={t.instructions.step}
+            countLabel={formatCount(
+              instructionSteps.length,
+              t.stepCount,
+              language,
+            )}
           />
         </div>
       </section>

@@ -68,6 +68,26 @@ export const recipeDetails = {
     step: "خطوة",
   },
 
+  ingredientCount: {
+    zero: "لا مكوّنات",
+    one: "مكوّن واحد",
+    two: "مكوّنان",
+    few: "{count} مكوّنات",
+    many: "{count} مكوّنًا",
+    other: "{count} مكوّن",
+  },
+
+  stepCount: {
+    zero: "لا خطوات",
+    one: "خطوة واحدة",
+    two: "خطوتان",
+    few: "{count} خطوات",
+    many: "{count} خطوة",
+    other: "{count} خطوة",
+  },
+
+  emptyIngredients: "لم تُضَف مكوّنات إلى هذه الوصفة بعد.",
+
   media: {
     image: "صورة",
     video: "فيديو",

@@ -5,12 +5,14 @@ import type { RecipeIngredient } from "../../../api/recipe-details.api";
 interface IngredientsPanelProps {
   ingredients: RecipeIngredient[];
   title: string;
+  countLabel: string;
   emptyMessage: string;
 }
 
 export function IngredientsPanel({
   ingredients,
   title,
+  countLabel,
   emptyMessage,
 }: IngredientsPanelProps) {
   return (
@@ -24,8 +26,7 @@ export function IngredientsPanel({
             {title}
           </h2>
           <p className="mt-0.5 text-sm text-stone-500 dark:text-stone-400">
-            {ingredients.length}{" "}
-            {ingredients.length === 1 ? "ingredient" : "ingredients"}
+            {countLabel}
           </p>
         </div>
       </div>
@@ -37,11 +38,19 @@ export function IngredientsPanel({
               key={`${item.ingredient_id}-${item.name}`}
               className="flex items-center justify-between gap-4 py-4"
             >
-              <span className="font-medium text-stone-800 dark:text-stone-200">
+              {/* dir="auto" so an English name stays left-to-right inside the
+                  Arabic page, and an Arabic name still reads right-to-left. */}
+              <span
+                dir="auto"
+                className="font-medium text-stone-800 dark:text-stone-200"
+              >
                 {item.name}
               </span>
               {item.quantity && (
-                <span className="shrink-0 rounded-full bg-stone-100 px-3 py-1 text-sm font-medium text-stone-600 dark:bg-stone-800 dark:text-stone-300">
+                <span
+                  dir="auto"
+                  className="shrink-0 rounded-full bg-stone-100 px-3 py-1 text-sm font-medium text-stone-600 dark:bg-stone-800 dark:text-stone-300"
+                >
                   {item.quantity}
                 </span>
               )}

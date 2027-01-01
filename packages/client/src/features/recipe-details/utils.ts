@@ -27,3 +27,29 @@ export const formatRecipeDate = (
     language === "ar" ? "ar-EG" : "en-US",
     { dateStyle: "medium" },
   ).format(new Date(iso));
+
+/**
+ * Count labels follow the language's own plural rules: Arabic needs a
+ * different word for 0, 1, 2, 3-10 and 11+, so a single "s" suffix is not
+ * enough. `{count}` in a form is replaced with the number.
+ */
+export interface CountForms {
+  zero: string;
+  one: string;
+  two: string;
+  few: string;
+  many: string;
+  other: string;
+}
+
+export const formatCount = (
+  count: number,
+  forms: CountForms,
+  language: string,
+): string => {
+  const rule = new Intl.PluralRules(language === "ar" ? "ar" : "en").select(
+    count,
+  ) as keyof CountForms;
+
+  return (forms[rule] ?? forms.other).replace("{count}", String(count));
+};

@@ -4,13 +4,13 @@ import { Card } from "../../../components/ui/Card";
 interface InstructionsPanelProps {
   steps: string[];
   title: string;
-  stepLabel: string;
+  countLabel: string;
 }
 
 export function InstructionsPanel({
   steps,
   title,
-  stepLabel,
+  countLabel,
 }: InstructionsPanelProps) {
   return (
     <Card as="section" variant="flat">
@@ -21,8 +21,7 @@ export function InstructionsPanel({
         <div>
           <h2 className="font-serif text-2xl font-semibold text-stone-950 dark:text-stone-50">{title}</h2>
           <p className="mt-0.5 text-sm text-stone-500 dark:text-stone-400">
-            {steps.length}{" "}
-            {steps.length === 1 ? stepLabel : `${stepLabel}s`}
+            {countLabel}
           </p>
         </div>
       </div>
@@ -33,7 +32,12 @@ export function InstructionsPanel({
             <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-stone-200 text-sm font-bold text-stone-700 dark:bg-stone-800 dark:text-stone-300">
               {String(index + 1).padStart(2, "0")}
             </span>
-            <p className="pt-1 text-sm leading-7 text-stone-600 dark:text-stone-400">
+            {/* dir="auto" keeps an English step left-to-right (its full stop
+                stays at the end) and an Arabic step right-to-left. */}
+            <p
+              dir="auto"
+              className="pt-1 text-sm leading-7 text-stone-600 dark:text-stone-400"
+            >
               {step}
             </p>
           </li>
