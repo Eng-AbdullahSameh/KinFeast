@@ -139,7 +139,10 @@ export function DataTable({
   rows: ReactNode[][];
 }) {
   return (
-    <div className="overflow-x-auto rounded-2xl border border-stone-200 dark:border-stone-700">
+    <div
+      tabIndex={0}
+      className="overflow-x-auto rounded-2xl border border-stone-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-orange-400 dark:border-stone-700"
+    >
       <table className="w-full min-w-[560px] border-collapse text-start text-sm">
         <thead className="bg-stone-100 dark:bg-stone-800">
           <tr>

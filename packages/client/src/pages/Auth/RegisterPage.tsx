@@ -469,7 +469,7 @@ export default function RegisterPage() {
           <div className="flex min-h-[650px] flex-col bg-white p-7 dark:bg-stone-900 sm:p-10 lg:p-12 xl:p-14">
             <div className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center">
               <div className="mb-8 lg:hidden">
-                <div className="inline-flex items-center gap-2 rounded-full border border-orange-200 bg-orange-50 px-3.5 py-2 text-xs font-semibold tracking-wide text-orange-600 dark:border-orange-500/20 dark:bg-orange-500/10 dark:text-orange-300">
+                <div className="inline-flex items-center gap-2 rounded-full border border-orange-200 bg-orange-50 px-3.5 py-2 text-xs font-semibold tracking-wide text-orange-700 dark:border-orange-500/20 dark:bg-orange-500/10 dark:text-orange-300">
                   <Sparkles size={14} />
                   {t.eyebrow}
                 </div>
