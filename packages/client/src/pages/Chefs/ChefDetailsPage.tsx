@@ -377,7 +377,6 @@ function ChefDetailsPage() {
     >
       <Link
         to={`/recipes/${encodeURIComponent(recipe.slug)}`}
-        aria-label={`${t.viewRecipe}: ${recipe.title}`}
         className="relative block aspect-[16/10] overflow-hidden bg-stone-100 dark:bg-stone-800"
       >
         {recipe.recipe_image ? (

@@ -47,8 +47,6 @@ export function CodeBlock({
       <pre
         dir="ltr"
         tabIndex={0}
-        role="region"
-        aria-label={`${label ?? "shell"} ${t.codeBlockLabel}`}
         className="overflow-x-auto px-4 py-3 text-left font-mono text-[13px] leading-relaxed text-stone-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-orange-400"
       >
         <code>{code}</code>
