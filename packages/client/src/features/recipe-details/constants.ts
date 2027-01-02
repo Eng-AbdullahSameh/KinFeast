@@ -14,3 +14,9 @@ export const DIFFICULTY_COLORS: Record<number, string> = {
 
 export const MAX_RATING = 5;
 export const SHARE_FEEDBACK_MS = 2000;
+
+/** Reviews printed on the recipe page before the list moves into a pop-up. */
+export const REVIEWS_ON_PAGE = 5;
+
+/** Reviews per page inside the pop-up. */
+export const REVIEWS_PER_PAGE = 10;

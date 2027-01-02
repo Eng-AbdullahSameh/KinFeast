@@ -7,16 +7,18 @@ import {
   getReviewById,
   getReviewByUserAndRecipe,
   getReviewsForRecipe,
+  getReviewStatsForRecipe,
   updateReview,
 } from "./review.service.js";
 import type { CreateReviewInput, UpdateReviewInput } from "./review.types.js";
 
 /**
- * The recipe page still asks for the whole list and pages it in the browser
- * (the count, the average and the star filter all read the array it gets), so
- * the default page has to hold a normal recipe's reviews or those numbers go
- * wrong: every recipe in the current data carries about 230 of them. The page
- * size is what puts a ceiling on the response until the panel pages server-side.
+ * The page used to ask for the whole list and work out the count, the average
+ * and the star filter in the browser, so the default page had to hold every
+ * review a normal recipe has (about 230 in the current data). It pages on the
+ * server now and sends the numbers alongside, so the default stays generous
+ * for a client that has not been reloaded yet while the site asks for 5 or 10
+ * at a time.
  */
 const DEFAULT_REVIEW_PAGE_SIZE = 250;
 const MAX_REVIEW_PAGE_SIZE = 250;
@@ -175,6 +177,7 @@ export const getReviewsController = async (
 
     const rawPage = Number(req.query.page ?? 1);
     const rawLimit = Number(req.query.limit ?? DEFAULT_REVIEW_PAGE_SIZE);
+    const rawRating = Number(req.query.rating ?? NaN);
 
     const page = Number.isInteger(rawPage) && rawPage > 0 ? rawPage : 1;
 
@@ -183,18 +186,25 @@ export const getReviewsController = async (
         ? Math.min(rawLimit, MAX_REVIEW_PAGE_SIZE)
         : DEFAULT_REVIEW_PAGE_SIZE;
 
-    const { reviews, pagination } = await getReviewsForRecipe(
-      recipeId,
-      page,
-      limit,
-    );
+    // A star the visitor picked; anything else means "all of them".
+    const rating =
+      Number.isInteger(rawRating) && rawRating >= 1 && rawRating <= 5
+        ? rawRating
+        : undefined;
+
+    const [{ reviews, pagination }, stats] = await Promise.all([
+      getReviewsForRecipe(recipeId, page, limit, rating),
+      getReviewStatsForRecipe(recipeId),
+    ]);
 
     // `reviews` stays the top-level array the site already reads; the page
-    // details are additive, so a client that ignores them keeps working.
+    // details and the numbers are additive, so a client that ignores them
+    // keeps working.
     res.status(200).json({
       success: true,
       reviews,
       pagination,
+      stats,
     });
   } catch (error) {
     console.error("Get reviews error:", error);

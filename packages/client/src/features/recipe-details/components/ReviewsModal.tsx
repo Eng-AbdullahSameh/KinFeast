@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Star, X } from "lucide-react";
 import { ReviewItem, type ReviewItemProps } from "./ReviewItem";
 import Pagination from "../../../components/ui/Pagination";
@@ -6,10 +6,20 @@ import type { RecipeReview } from "../../../api/recipe-details.api";
 import { formatCount as formatPluralCount, type CountForms } from "../utils";
 import { MAX_RATING } from "../constants";
 
-const REVIEWS_PER_PAGE = 10;
-
 /** "all" keeps every review; a number keeps only that star rating. */
 type StarFilter = "all" | number;
+
+/** One page of the pop-up's list, and optionally a single star only. */
+export interface ReviewsPageRequest {
+  page: number;
+  rating: StarFilter;
+}
+
+export interface ReviewsPageResult {
+  reviews: RecipeReview[];
+  total: number;
+  totalPages: number;
+}
 
 type ReviewsModalLabels = ReviewItemProps["labels"] & {
   allTitle: string;
@@ -22,10 +32,20 @@ type ReviewsModalLabels = ReviewItemProps["labels"] & {
   filterAll: string;
   emptyRating: string;
   emptyRatingHint: string;
+  loadingReviews: string;
+  reviewsFailed: string;
+  retry: string;
 };
 
 interface ReviewsModalProps {
-  reviews: RecipeReview[];
+  /**
+   * Fetches one page from the server. The pop-up never holds the whole list:
+   * a popular recipe can carry hundreds of reviews, and the page above it
+   * only needs a count and an average.
+   */
+  fetchPage: (request: ReviewsPageRequest) => Promise<ReviewsPageResult>;
+  /** Bumped by the page after a review is written, changed or removed. */
+  reviewsVersion: number;
   language: string;
   currentUserId?: string | number | null;
   canReport: boolean;
@@ -55,10 +75,12 @@ const chipClass = (active: boolean) =>
 /**
  * Full review list in a pop-up, ten per page, so a recipe with hundreds of
  * reviews does not stretch the page. A star row above the list keeps only the
- * rating that was picked; the list, the paging and the count all follow it.
+ * rating that was picked; the list, the paging and the count all follow it,
+ * and every page comes from the server.
  */
 export function ReviewsModal({
-  reviews,
+  fetchPage,
+  reviewsVersion,
   language,
   currentUserId,
   canReport,
@@ -72,37 +94,73 @@ export function ReviewsModal({
 }: ReviewsModalProps) {
   const [page, setPage] = useState(1);
   const [starFilter, setStarFilter] = useState<StarFilter>("all");
+  const [reviews, setReviews] = useState<RecipeReview[]>([]);
+  const [total, setTotal] = useState(0);
+  const [totalPages, setTotalPages] = useState(1);
+  const [reloadToken, setReloadToken] = useState(0);
+
+  // What the list should be showing right now. Loading and failure are read
+  // off which of those keys has already been answered, so the effect below
+  // only ever sets state from a callback.
+  const requestKey = `${starFilter}:${page}:${reviewsVersion}:${reloadToken}`;
+  const [answeredKey, setAnsweredKey] = useState("");
+  const [failedKey, setFailedKey] = useState("");
+  const isLoading = answeredKey !== requestKey;
+  const failed = failedKey === requestKey;
+
   const dialogRef = useRef<HTMLDivElement>(null);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
 
-  const filteredReviews = useMemo(
-    () =>
-      starFilter === "all"
-        ? reviews
-        : reviews.filter((review) => Math.round(review.rating) === starFilter),
-    [reviews, starFilter],
-  );
+  useEffect(() => {
+    let isCurrent = true;
 
-  const totalPages = Math.max(
-    1,
-    Math.ceil(filteredReviews.length / REVIEWS_PER_PAGE),
-  );
+    fetchPage({ page, rating: starFilter })
+      .then((result) => {
+        if (!isCurrent) return;
 
-  const pageReviews = useMemo(() => {
-    const start = (page - 1) * REVIEWS_PER_PAGE;
-    return filteredReviews.slice(start, start + REVIEWS_PER_PAGE);
-  }, [page, filteredReviews]);
+        const pages = Math.max(1, result.totalPages);
+
+        setReviews(result.reviews);
+        setTotal(result.total);
+        setTotalPages(pages);
+        setAnsweredKey(requestKey);
+
+        // A review can disappear while the pop-up is open; never sit on a
+        // page past the end of the list.
+        if (page > pages) setPage(pages);
+      })
+      .catch((error) => {
+        console.error("Reviews page loading error:", error);
+
+        if (!isCurrent) return;
+
+        setFailedKey(requestKey);
+        setAnsweredKey(requestKey);
+      });
+
+    return () => {
+      isCurrent = false;
+    };
+  }, [fetchPage, page, requestKey, starFilter]);
 
   const chooseStarFilter = (value: StarFilter) => {
     setStarFilter(value);
     setPage(1);
   };
 
-  // A review can disappear while the pop-up is open; never sit on a page past
-  // the end of the filtered list.
-  useEffect(() => {
-    if (page > totalPages) setPage(totalPages);
-  }, [page, totalPages]);
+  const handleUpdate = async (
+    review: RecipeReview,
+    rating: number,
+    comment: string,
+  ) => {
+    await onUpdate?.(review, rating, comment);
+    setReloadToken((token) => token + 1);
+  };
+
+  const handleDelete = async (review: RecipeReview) => {
+    await onDelete?.(review);
+    setReloadToken((token) => token + 1);
+  };
 
   useEffect(() => {
     const previouslyFocused = document.activeElement as HTMLElement | null;
@@ -170,7 +228,7 @@ export function ReviewsModal({
               {labels.allTitle}
             </h2>
             <p className="mt-1 text-xs text-stone-500 dark:text-stone-400">
-              {filteredReviews.length > 0 && (
+              {total > 0 && (
                 <>
                   {labels.pageOf
                     .replace("{{page}}", String(page))
@@ -178,7 +236,7 @@ export function ReviewsModal({
                   {" · "}
                 </>
               )}
-              {formatPluralCount(filteredReviews.length, countForms, language)}
+              {formatPluralCount(total, countForms, language)}
             </p>
           </div>
 
@@ -232,7 +290,32 @@ export function ReviewsModal({
         </div>
 
         <div className="flex-1 overflow-y-auto px-5 py-5 sm:px-6">
-          {filteredReviews.length === 0 ? (
+          {failed ? (
+            <div className="rounded-[1.5rem] border border-dashed border-stone-300 p-8 text-center dark:border-stone-700">
+              <p className="text-sm text-stone-600 dark:text-stone-400">
+                {labels.reviewsFailed}
+              </p>
+              <button
+                type="button"
+                onClick={() => setReloadToken((token) => token + 1)}
+                className="mt-4 inline-flex h-10 items-center justify-center rounded-xl bg-orange-700 px-4 text-sm font-semibold text-white transition-colors hover:bg-orange-800"
+              >
+                {labels.retry}
+              </button>
+            </div>
+          ) : isLoading && reviews.length === 0 ? (
+            <div className="space-y-4" aria-busy="true">
+              <p className="text-sm text-stone-500 dark:text-stone-400">
+                {labels.loadingReviews}
+              </p>
+              {Array.from({ length: 3 }).map((_, index) => (
+                <div
+                  key={index}
+                  className="h-24 animate-pulse rounded-[1.5rem] bg-stone-200/70 dark:bg-stone-800/60"
+                />
+              ))}
+            </div>
+          ) : reviews.length === 0 ? (
             <div className="rounded-[1.5rem] border border-dashed border-stone-300 p-8 text-center dark:border-stone-700">
               <Star
                 size={24}
@@ -246,8 +329,12 @@ export function ReviewsModal({
               </p>
             </div>
           ) : (
-            <div className="space-y-4">
-              {pageReviews.map((review) => (
+            <div
+              className={
+                isLoading ? "space-y-4 opacity-60 transition-opacity" : "space-y-4"
+              }
+            >
+              {reviews.map((review) => (
                 <ReviewItem
                   key={review.id}
                   review={review}
@@ -259,8 +346,8 @@ export function ReviewsModal({
                   }
                   labels={labels}
                   canReport={canReport}
-                  onUpdate={onUpdate}
-                  onDelete={onDelete}
+                  onUpdate={handleUpdate}
+                  onDelete={handleDelete}
                 />
               ))}
             </div>

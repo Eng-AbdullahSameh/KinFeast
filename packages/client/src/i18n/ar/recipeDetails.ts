@@ -152,6 +152,9 @@ export const recipeDetails = {
     filterAll: "الكل",
     emptyRating: "لا توجد تقييمات بهذا التقييم بعد",
     emptyRatingHint: "جرّب تقييمًا آخر، أو اختر «الكل» لعرض جميع التقييمات.",
+    loadingReviews: "جارٍ تحميل التقييمات...",
+    reviewsFailed: "لم نتمكن من تحميل هذه التقييمات.",
+    retry: "حاول مرة أخرى",
   },
 
   loading: "جارٍ تحميل الوصفة...",

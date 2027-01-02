@@ -12,12 +12,20 @@ import {
   type RecipeIngredient,
   type RecipeMedia,
   type RecipeReview,
+  type RecipeReviewStats,
 } from "../../../api/recipe-details.api";
 import {
   getFavoriteStatus,
 } from "../../../api/favorites.api";
 import type { Recipe } from "../../../api/recipes.api";
 import { getRecipeImageSources } from "../utils/recipe-image";
+import { REVIEWS_ON_PAGE } from "../constants";
+
+const EMPTY_REVIEW_STATS: RecipeReviewStats = {
+  total: 0,
+  rating_sum: 0,
+  counts: {},
+};
 
 interface UseRecipeDetailsArgs {
   slug: string | undefined;
@@ -71,6 +79,7 @@ export function useRecipeDetails({
     ingredients: [] as RecipeIngredient[],
     media: [] as RecipeMedia[],
     reviews: [] as RecipeReview[],
+    reviewStats: EMPTY_REVIEW_STATS as RecipeReviewStats,
     likeCount: 0,
     viewCount: 0,
     isLiked: false,
@@ -116,6 +125,7 @@ export function useRecipeDetails({
         ingredients: [],
         media: [],
         reviews: [],
+        reviewStats: EMPTY_REVIEW_STATS,
         likeCount: 0,
         viewCount: 0,
         isLiked: false,
@@ -129,7 +139,10 @@ export function useRecipeDetails({
       const results = await Promise.allSettled([
         getRecipeIngredients(recipeData.id),
         getRecipeMedia(recipeData.id),
-        getRecipeReviews(recipeData.id),
+        getRecipeReviews(recipeData.id, {
+          page: 1,
+          limit: REVIEWS_ON_PAGE,
+        }),
         getRecipeLikeCount(recipeData.id),
         getRecipeViewCount(recipeData.id),
       ]);
@@ -155,8 +168,12 @@ export function useRecipeDetails({
             : s.media,
         reviews:
           reviewsResult.status === "fulfilled"
-            ? reviewsResult.value
+            ? reviewsResult.value.reviews
             : s.reviews,
+        reviewStats:
+          reviewsResult.status === "fulfilled"
+            ? reviewsResult.value.stats
+            : s.reviewStats,
         likeCount:
           likesResult.status === "fulfilled"
             ? likesResult.value
@@ -229,5 +246,30 @@ export function useRecipeDetails({
     [],
   );
 
-  return { ...state, reload: load, patch };
+  /**
+   * The first page and the numbers, fetched again after a review is written,
+   * changed or removed, so the count and the average follow it.
+   */
+  const reloadReviews = useCallback(async () => {
+    const recipeId = state.recipe?.id;
+
+    if (!recipeId) return;
+
+    try {
+      const page = await getRecipeReviews(recipeId, {
+        page: 1,
+        limit: REVIEWS_ON_PAGE,
+      });
+
+      setState((s) => ({
+        ...s,
+        reviews: page.reviews,
+        reviewStats: page.stats,
+      }));
+    } catch (error) {
+      console.error("Reviews reload error:", error);
+    }
+  }, [state.recipe?.id]);
+
+  return { ...state, reload: load, reloadReviews, patch };
 }

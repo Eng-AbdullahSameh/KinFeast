@@ -6,18 +6,23 @@ import { ReviewForm } from "./ReviewForm";
 import { ReviewItem } from "./ReviewItem";
 import { ReviewsModal } from "./ReviewsModal";
 import { Card } from "../../../components/ui/Card";
+import { formatCount as formatPluralCount } from "../utils";
 import {
-  computeAverageRating,
-  formatCount as formatPluralCount,
-} from "../utils";
-import { type RecipeReview } from "../../../api/recipe-details.api";
+  type RecipeReview,
+  type RecipeReviewStats,
+} from "../../../api/recipe-details.api";
 import { formatCount } from "../../../utils/formatCount";
-
-/** Reviews printed on the recipe page before the list moves into a pop-up. */
-const REVIEWS_ON_PAGE = 5;
+import type { ReviewsPageRequest, ReviewsPageResult } from "./ReviewsModal";
 
 interface ReviewsSectionProps {
+  /** The first page only; the rest lives in the pop-up, one page at a time. */
   reviews: RecipeReview[];
+  /** Count, average and per-star totals for the whole recipe. */
+  reviewStats: RecipeReviewStats;
+  /** Fetches one page of the pop-up's list, optionally for a single star. */
+  fetchReviewsPage: (request: ReviewsPageRequest) => Promise<ReviewsPageResult>;
+  /** Bumped after a review is written, changed or removed. */
+  reviewsVersion: number;
   language: string;
   isAuthenticated: boolean;
   canReview: boolean;
@@ -53,6 +58,9 @@ interface ReviewsSectionProps {
       filterAll: string;
       emptyRating: string;
       emptyRatingHint: string;
+      loadingReviews: string;
+      reviewsFailed: string;
+      retry: string;
       [key: string]: string;
     };
     reviewCount: {
@@ -79,6 +87,9 @@ interface ReviewsSectionProps {
 
 export function ReviewsSection({
   reviews,
+  reviewStats,
+  fetchReviewsPage,
+  reviewsVersion,
   language,
   isAuthenticated,
   canReview,
@@ -90,10 +101,15 @@ export function ReviewsSection({
 }: ReviewsSectionProps) {
   const showAllButtonRef = useRef<HTMLButtonElement>(null);
 
-  const averageRating = computeAverageRating(reviews);
+  // The whole recipe's average, not just this page's: the server sends the
+  // sum and the count, and dividing them here keeps the figure identical to
+  // what the page showed when it held every review.
+  const averageRating = reviewStats.total
+    ? reviewStats.rating_sum / reviewStats.total
+    : 0;
   const [isAllOpen, setIsAllOpen] = useState(false);
-  const visibleReviews = reviews.slice(0, REVIEWS_ON_PAGE);
-  const hasMoreReviews = reviews.length > REVIEWS_ON_PAGE;
+  const visibleReviews = reviews;
+  const hasMoreReviews = reviewStats.total > visibleReviews.length;
 
   return (
     <section className="page-container py-10 sm:py-14 lg:py-16">
@@ -125,7 +141,7 @@ export function ReviewsSection({
           </div>
 
           <p className="mt-4 text-sm text-emerald-800 dark:text-emerald-200">
-            {formatPluralCount(reviews.length, t.reviewCount, language)}
+            {formatPluralCount(reviewStats.total, t.reviewCount, language)}
           </p>
         </Card>
 
@@ -176,7 +192,7 @@ export function ReviewsSection({
               <MessagesSquare size={17} strokeWidth={2} />
               {t.reviews.showAll.replace(
                 "{{count}}",
-                formatCount(reviews.length),
+                formatCount(reviewStats.total),
               )}
             </button>
           )}
@@ -210,7 +226,8 @@ export function ReviewsSection({
 
       {isAllOpen && (
         <ReviewsModal
-          reviews={reviews}
+          fetchPage={fetchReviewsPage}
+          reviewsVersion={reviewsVersion}
           language={language}
           currentUserId={currentUserId}
           canReport={isAuthenticated}

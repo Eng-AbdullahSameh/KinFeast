@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { ArrowLeft } from "lucide-react";
 
@@ -9,6 +9,7 @@ import { translations } from "./../../i18n";
 import {
   createRecipeReview,
   deleteRecipeReview,
+  getRecipeReviews,
   updateRecipeReview,
   type RecipeReview,
 } from "./../../api/recipe-details.api";
@@ -34,6 +35,11 @@ import { IngredientsPanel } from "./../../features/recipe-details/components/Ing
 import { InstructionsPanel } from "./../../features/recipe-details/components/InstructionsPanel";
 import { MediaGallery } from "./../../features/recipe-details/components/MediaGallery";
 import { ReviewsSection } from "./../../features/recipe-details/components/ReviewsSection";
+import type {
+  ReviewsPageRequest,
+  ReviewsPageResult,
+} from "./../../features/recipe-details/components/ReviewsModal";
+import { REVIEWS_PER_PAGE } from "./../../features/recipe-details/constants";
 import { RecipeErrorState } from "./../../features/recipe-details/components/RecipeErrorState";
 import { useDocumentTitle } from "../../hooks/useDocumentTitle";
 import { useStructuredData } from "../../hooks/useStructuredData";
@@ -83,12 +89,10 @@ function RecipeDetailsPage() {
       .map((step) => step.trim())
       .filter(Boolean);
 
-    const ratings = details.reviews
-      .map((review) => Number(review.rating))
-      .filter((value) => Number.isFinite(value) && value > 0);
+    const ratings = details.reviewStats;
 
-    const averageRating = ratings.length
-      ? ratings.reduce((total, value) => total + value, 0) / ratings.length
+    const averageRating = ratings.total
+      ? ratings.rating_sum / ratings.total
       : null;
 
     return {
@@ -116,15 +120,15 @@ function RecipeDetailsPage() {
         text,
       })),
       aggregateRating:
-        averageRating && ratings.length
+        averageRating && ratings.total
           ? {
               "@type": "AggregateRating",
               ratingValue: Number(averageRating.toFixed(2)),
-              reviewCount: ratings.length,
+              reviewCount: ratings.total,
             }
           : undefined,
     };
-  }, [details.recipe, details.reviews, language]);
+  }, [details.recipe, details.reviewStats, language]);
 
   useStructuredData(structuredData);
 
@@ -177,12 +181,15 @@ function RecipeDetailsPage() {
     [details.recipe?.instructions],
   );
 
+  const [reviewsVersion, setReviewsVersion] = useState(0);
+
   const handleReviewSubmit = useCallback(
     async (rating: number, comment: string) => {
       if (!details.recipe) return;
       try {
-        const newReview = await createRecipeReview(details.recipe.id, rating, comment);
-        details.patch("reviews", [newReview, ...details.reviews]);
+        await createRecipeReview(details.recipe.id, rating, comment);
+        await details.reloadReviews();
+        setReviewsVersion((version) => version + 1);
       } catch (err) {
         console.error("Review submission error:", err);
       }
@@ -195,19 +202,15 @@ function RecipeDetailsPage() {
       if (!details.recipe) return;
 
       try {
-        const updated = await updateRecipeReview(
+        await updateRecipeReview(
           details.recipe.id,
           review.id,
           rating,
           comment,
         );
 
-        details.patch(
-          "reviews",
-          details.reviews.map((item) =>
-            String(item.id) === String(review.id) ? updated : item,
-          ),
-        );
+        await details.reloadReviews();
+        setReviewsVersion((version) => version + 1);
       } catch (err) {
         console.error("Review update error:", err);
       }
@@ -222,17 +225,37 @@ function RecipeDetailsPage() {
       try {
         await deleteRecipeReview(details.recipe.id, review.id);
 
-        details.patch(
-          "reviews",
-          details.reviews.filter(
-            (item) => String(item.id) !== String(review.id),
-          ),
-        );
+        await details.reloadReviews();
+        setReviewsVersion((version) => version + 1);
       } catch (err) {
         console.error("Review delete error:", err);
       }
     },
     [details],
+  );
+
+  const recipeId = details.recipe?.id;
+
+  /** One page of the pop-up's list, straight from the server. */
+  const fetchReviewsPage = useCallback(
+    async ({ page, rating }: ReviewsPageRequest): Promise<ReviewsPageResult> => {
+      if (recipeId === undefined) {
+        return { reviews: [], total: 0, totalPages: 1 };
+      }
+
+      const result = await getRecipeReviews(recipeId, {
+        page,
+        limit: REVIEWS_PER_PAGE,
+        rating: rating === "all" ? undefined : rating,
+      });
+
+      return {
+        reviews: result.reviews,
+        total: result.pagination.total,
+        totalPages: result.pagination.totalPages,
+      };
+    },
+    [recipeId],
   );
 
   if (details.isLoading) return <RecipeDetailsSkeleton />;
@@ -421,6 +444,9 @@ function RecipeDetailsPage() {
       <div className="print:hidden">
       <ReviewsSection
         reviews={details.reviews}
+        reviewStats={details.reviewStats}
+        fetchReviewsPage={fetchReviewsPage}
+        reviewsVersion={reviewsVersion}
         language={language}
         isAuthenticated={isAuthenticated}
         canReview={canReview}

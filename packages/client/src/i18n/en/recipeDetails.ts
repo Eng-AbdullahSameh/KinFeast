@@ -152,6 +152,9 @@ export const recipeDetails = {
     filterAll: "All",
     emptyRating: "No reviews with this rating yet",
     emptyRatingHint: "Try another rating, or choose All to see every review.",
+    loadingReviews: "Loading reviews...",
+    reviewsFailed: "We couldn't load these reviews.",
+    retry: "Try again",
   },
 
   loading: "Loading recipe...",

@@ -65,7 +65,30 @@ interface LikeMutationResponse {
 interface ReviewsResponse {
   success: boolean;
   reviews: RecipeReview[];
+  pagination?: ReviewsPagination;
+  stats?: RecipeReviewStats;
   message?: string;
+}
+
+/** The numbers the recipe page shows above the list, without the list itself. */
+export interface RecipeReviewStats {
+  total: number;
+  rating_sum: number;
+  /** How many reviews carry each star, keyed 1-5. */
+  counts: Record<string, number>;
+}
+
+export interface ReviewsPagination {
+  page: number;
+  limit: number;
+  total: number;
+  totalPages: number;
+}
+
+export interface RecipeReviewsPage {
+  reviews: RecipeReview[];
+  pagination: ReviewsPagination;
+  stats: RecipeReviewStats;
 }
 
 interface ReviewMutationResponse {
@@ -246,11 +269,24 @@ export async function removeRecipeLike(
   }
 }
 
+/**
+ * One page of a recipe's reviews. `rating` keeps only the reviews carrying
+ * that star, and `stats` describes the whole recipe whatever page this is,
+ * so the page never has to hold every review to show its numbers.
+ */
 export async function getRecipeReviews(
   recipeId: number | string,
-): Promise<RecipeReview[]> {
+  params: { page?: number; limit?: number; rating?: number } = {},
+): Promise<RecipeReviewsPage> {
   const response = await apiClient.get<ReviewsResponse>(
     `/recipes/${recipeId}/reviews`,
+    {
+      params: {
+        page: params.page,
+        limit: params.limit,
+        rating: params.rating,
+      },
+    },
   );
 
   if (!response.data.success) {
@@ -259,7 +295,27 @@ export async function getRecipeReviews(
     );
   }
 
-  return response.data.reviews;
+  const pagination = response.data.pagination ?? {
+    page: params.page ?? 1,
+    limit: params.limit ?? response.data.reviews.length,
+    total: response.data.reviews.length,
+    totalPages: 1,
+  };
+
+  const stats = response.data.stats ?? {
+    total: response.data.reviews.length,
+    rating_sum: response.data.reviews.reduce(
+      (sum, review) => sum + Number(review.rating),
+      0,
+    ),
+    counts: {},
+  };
+
+  return {
+    reviews: response.data.reviews,
+    pagination,
+    stats,
+  };
 }
 
 export async function createRecipeReview(
