@@ -295,6 +295,37 @@ export async function getRecipeReviews(
     );
   }
 
+  // An API that predates the stats still pages, so the page would show the
+  // size of the page instead of the number of reviews. Ask it for the whole
+  // list once and work the numbers out here, the way the site used to.
+  if (!response.data.stats) {
+    const full = await apiClient.get<ReviewsResponse>(
+      `/recipes/${recipeId}/reviews`,
+    );
+
+    const all = full.data.reviews ?? [];
+    const start = ((params.page ?? 1) - 1) * (params.limit ?? all.length);
+    const size = params.limit ?? all.length;
+    const matching = params.rating
+      ? all.filter((review) => Math.round(Number(review.rating)) === params.rating)
+      : all;
+
+    return {
+      reviews: matching.slice(start, start + size),
+      pagination: {
+        page: params.page ?? 1,
+        limit: size,
+        total: matching.length,
+        totalPages: Math.max(1, Math.ceil(matching.length / Math.max(1, size))),
+      },
+      stats: {
+        total: all.length,
+        rating_sum: all.reduce((sum, review) => sum + Number(review.rating), 0),
+        counts: {},
+      },
+    };
+  }
+
   const pagination = response.data.pagination ?? {
     page: params.page ?? 1,
     limit: params.limit ?? response.data.reviews.length,
@@ -302,14 +333,7 @@ export async function getRecipeReviews(
     totalPages: 1,
   };
 
-  const stats = response.data.stats ?? {
-    total: response.data.reviews.length,
-    rating_sum: response.data.reviews.reduce(
-      (sum, review) => sum + Number(review.rating),
-      0,
-    ),
-    counts: {},
-  };
+  const stats = response.data.stats;
 
   return {
     reviews: response.data.reviews,

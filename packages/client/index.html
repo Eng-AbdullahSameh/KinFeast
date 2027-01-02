@@ -57,7 +57,7 @@
       (function () {
         if (window.location.pathname.replace(/\/+$/, "") !== "/trending") return;
 
-        var api = "%VITE_API_URL%";
+        var api = "%VITE_API_URL%".replace(/\/+$/, "");
 
         if (!/^https?:\/\//.test(api)) return;
 
