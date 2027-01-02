@@ -160,6 +160,10 @@ export const getChefByUsername = async (username: string) => {
         u.instagram,
         u.available_for_work,
 
+        -- Whether the profile shows a contact form. The address itself stays
+        -- in the database and is never selected here.
+        (NULLIF(BTRIM(u.contact_email), '') IS NOT NULL) AS accepts_messages,
+
         COALESCE(recipe_stats.recipe_count, 0)::int
           AS recipe_count,
 

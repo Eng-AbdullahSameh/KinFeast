@@ -8,6 +8,7 @@ import {
 } from "./chef.controller.js";
 import { authenticateToken, requireRole } from "../auth/auth.middleware.js";
 import { recordChefProfileViewController } from "./chefAnalytics.controller.js";
+import { sendChefMessageController } from "./chefContact.controller.js";
 
 const router = Router();
 
@@ -21,6 +22,7 @@ router.get(
 );
 router.get("/featured", getFeaturedChefsController);
 router.post("/:username/profile-view", recordChefProfileViewController);
+router.post("/:username/message", sendChefMessageController);
 router.get("/:username", getChefByUsernameController);
 
 export default router;

@@ -33,6 +33,8 @@ export interface MailMessage {
   subject: string;
   text: string;
   html: string;
+  /** Where a reply should land when it is not the sending address. */
+  replyTo?: string;
 }
 
 interface MailSender {
@@ -70,8 +72,8 @@ const sendWithBrevo = async (message: MailMessage): Promise<void> => {
       subject: message.subject,
       htmlContent: message.html,
       textContent: message.text,
-      ...(replyToAddress().length > 0
-        ? { replyTo: { email: replyToAddress() } }
+      ...(message.replyTo?.trim() || replyToAddress().length > 0
+        ? { replyTo: { email: message.replyTo?.trim() || replyToAddress() } }
         : {}),
     }),
   });
@@ -98,6 +100,7 @@ const sendWithResend = async (message: MailMessage): Promise<void> => {
     subject: message.subject,
     text: message.text,
     html: message.html,
+    ...(message.replyTo?.trim() ? { replyTo: message.replyTo.trim() } : {}),
   });
 
   if (result.error) {
