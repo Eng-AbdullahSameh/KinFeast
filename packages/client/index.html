@@ -49,6 +49,34 @@
       }
     </script>
 
+    <script>
+      // The trending page cannot draw a single card until the API answers, and
+      // the bundle has to download and boot before React can ask for it.
+      // Starting the request here takes the whole bundle download out of that
+      // wait; the page picks the answer up instead of asking again.
+      (function () {
+        if (window.location.pathname.replace(/\/+$/, "") !== "/trending") return;
+
+        var api = "%VITE_API_URL%";
+
+        if (!/^https?:\/\//.test(api)) return;
+
+        var limit = 12;
+
+        window.__kinfeastPrefetched = window.__kinfeastPrefetched || {};
+        window.__kinfeastPrefetched["trending:" + limit] = fetch(
+          api + "/recipes/trending?limit=" + limit,
+          { headers: { Accept: "application/json" } },
+        )
+          .then(function (response) {
+            return response.ok ? response.json() : null;
+          })
+          .catch(function () {
+            return null;
+          });
+      })();
+    </script>
+
     <meta name="color-scheme" content="light dark" />
 
     <!-- =========================

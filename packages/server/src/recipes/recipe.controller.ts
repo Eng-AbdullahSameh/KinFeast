@@ -18,6 +18,14 @@ import type { CreateRecipeInput, UpdateRecipeInput } from "./recipe.types.js";
 import { AuthenticatedRequest } from "../auth/auth.middleware.js";
 import { validateRecipeKeywords } from "./../recipe-keyword/recipeKeyword.utils.js";
 import { createNotification } from "../notifications/notification.service.js";
+import { cached } from "../config/cache.js";
+
+/**
+ * How long the trending list may be served from cache. It is a ranking over
+ * the last 30 days, so a few minutes of staleness changes nothing a visitor
+ * can notice, and it is the request the page's first photo waits on.
+ */
+const TRENDING_CACHE_SECONDS = 300;
 
 export const createRecipeController = async (
   req: AuthenticatedRequest,
@@ -399,9 +407,20 @@ export const getTrendingRecipesController = async (
       ? Math.min(Math.max(Math.floor(rawLimit), 1), 24)
       : 12;
 
-    const recipes = await getTrendingRecipes({
-      limit,
-    });
+    const recipes = await cached(
+      `kinfeast:trending:${limit}`,
+      TRENDING_CACHE_SECONDS,
+      () => getTrendingRecipes({ limit }),
+    );
+
+    // The list is identical for every visitor and it is what the page's first
+    // photo waits on, so the CDN may serve it for the same few minutes the
+    // function caches it. Vary: Origin is already set by CORS, so each origin
+    // keeps its own copy.
+    res.setHeader(
+      "Cache-Control",
+      `public, s-maxage=${TRENDING_CACHE_SECONDS}, stale-while-revalidate=${TRENDING_CACHE_SECONDS * 2}`,
+    );
 
     res.status(200).json({
       success: true,

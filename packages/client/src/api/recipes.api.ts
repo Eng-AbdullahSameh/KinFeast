@@ -120,22 +120,49 @@ export async function getRecipes(
 export async function getTrendingRecipes(
   limit = 12,
 ): Promise<TrendingRecipe[]> {
-  const response = await apiClient.get<TrendingRecipesResponse>(
-    "/recipes/trending",
-    {
-      params: {
-        limit,
-      },
-    },
-  );
+  const key = `trending:${limit}`;
 
-  if (!response.data.success) {
+  // index.html starts this request while the bundle is still downloading, so
+  // the answer is often already here. It is used once and then dropped.
+  const prefetched = (
+    window as unknown as {
+      __kinfeastPrefetched?: Record<
+        string,
+        Promise<TrendingRecipesResponse | null> | undefined
+      >;
+    }
+  ).__kinfeastPrefetched;
+
+  let data: TrendingRecipesResponse | null = null;
+
+  const pending = prefetched?.[key];
+
+  if (pending && prefetched) {
+    delete prefetched[key];
+
+    data = await pending.catch(() => null);
+  }
+
+  if (!data || !data.success) {
+    const response = await apiClient.get<TrendingRecipesResponse>(
+      "/recipes/trending",
+      {
+        params: {
+          limit,
+        },
+      },
+    );
+
+    data = response.data;
+  }
+
+  if (!data.success) {
     throw new Error(
-      response.data.message ?? "Unable to fetch trending recipes.",
+      data.message ?? "Unable to fetch trending recipes.",
     );
   }
 
-  return response.data.recipes;
+  return data.recipes;
 }
 
 export async function getRecipeCategories(): Promise<RecipeCategory[]> {
