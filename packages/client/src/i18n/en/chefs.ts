@@ -118,6 +118,37 @@ export const chefs = {
     communityCtaDescription:
       "Explore more talented chefs and find inspiration for your next meal on KinFeast.",
     exploreChefs: "Explore all chefs",
+    contactForm: {
+      eyebrow: "Send a message",
+      title: "Message this chef",
+      description:
+        "Your message reaches the chef by email. Your address stays off the page, and the chef can reply to you directly.",
+      nameLabel: "Your name",
+      namePlaceholder: "Your name",
+      emailLabel: "Your email",
+      emailPlaceholder: "you@example.com",
+      messageLabel: "Message",
+      messagePlaceholder: "Tell the chef what's on your mind...",
+      submit: "Send message",
+      sending: "Sending...",
+      privacyNote:
+        "Your email is shared with this chef so they can reply. It is never shown on the site.",
+      successTitle: "Message sent",
+      successDescription:
+        "The chef has your message and can reply to your email directly.",
+      sendAnother: "Send another message",
+      rateLimited:
+        "You have sent several messages already. Please try again a little later.",
+      unavailable: "This chef can't receive messages right now.",
+      error:
+        "We couldn't send your message right now. Please try again in a moment.",
+      validation: {
+        name: "Please enter your name.",
+        emailRequired: "Please enter your email address.",
+        emailInvalid: "Please enter a valid email address.",
+        message: "Please write your message.",
+      },
+    },
     notFoundPage: {
       badge: "Missing from our kitchen",
       title: "This chef",

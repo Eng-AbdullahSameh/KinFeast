@@ -114,6 +114,36 @@ export const chefs = {
     communityCtaDescription:
       "اكتشف المزيد من الطهاة المبدعين واستلهم أفكارًا لوجبتك القادمة على KinFeast.",
     exploreChefs: "استكشف جميع الطهاة",
+    contactForm: {
+      eyebrow: "أرسل رسالة",
+      title: "راسل هذا الشيف",
+      description:
+        "تصل رسالتك إلى الشيف على بريده الإلكتروني، ويبقى عنوانك بعيدًا عن الصفحة، ويستطيع الشيف الرد عليك مباشرة.",
+      nameLabel: "الاسم",
+      namePlaceholder: "اسمك",
+      emailLabel: "البريد الإلكتروني",
+      emailPlaceholder: "you@example.com",
+      messageLabel: "الرسالة",
+      messagePlaceholder: "اكتب ما تريد أن تقوله للشيف...",
+      submit: "إرسال الرسالة",
+      sending: "جارٍ الإرسال...",
+      privacyNote:
+        "يُشارَك بريدك الإلكتروني مع هذا الشيف ليتمكن من الرد عليك، ولا يظهر في الموقع.",
+      successTitle: "أُرسلت الرسالة",
+      successDescription:
+        "وصلت رسالتك إلى الشيف، ويمكنه الرد على بريدك مباشرة.",
+      sendAnother: "إرسال رسالة أخرى",
+      rateLimited:
+        "أرسلت عددًا من الرسائل بالفعل. يُرجى المحاولة بعد قليل.",
+      unavailable: "لا يستقبل هذا الشيف رسائل في الوقت الحالي.",
+      error: "تعذّر إرسال رسالتك الآن. يُرجى المحاولة بعد قليل.",
+      validation: {
+        name: "يُرجى إدخال اسمك.",
+        emailRequired: "يُرجى إدخال بريدك الإلكتروني.",
+        emailInvalid: "يُرجى إدخال بريد إلكتروني صحيح.",
+        message: "يُرجى كتابة رسالتك.",
+      },
+    },
     notFoundPage: {
       badge: "غير موجود في مطبخنا",
       title: "هذا الشيف",

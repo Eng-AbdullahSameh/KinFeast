@@ -47,7 +47,11 @@ export interface ChefDetails extends Chef {
   philosophy?: string | null;
   website?: string | null;
   instagram?: string | null;
-  contact_email?: string | null;
+  /**
+   * True when the chef has a stored address, so the profile shows a contact
+   * form. The address itself never leaves the server.
+   */
+  accepts_messages?: boolean | null;
   available_for_work?: boolean | null;
   recipes: ChefRecipe[];
 }
@@ -159,4 +163,28 @@ export async function getFeaturedChefs(): Promise<FeaturedChef[]> {
     chefs: FeaturedChef[];
   }>("/chefs/featured");
   return response.data.chefs;
+}
+
+export interface ChefMessageInput {
+  name: string;
+  email: string;
+  message: string;
+  website?: string;
+}
+
+export interface ChefMessageResponse {
+  success: boolean;
+  message: string;
+}
+
+export async function sendChefMessage(
+  username: string,
+  input: ChefMessageInput,
+): Promise<ChefMessageResponse> {
+  const response = await apiClient.post<ChefMessageResponse>(
+    `/chefs/${encodeURIComponent(username)}/message`,
+    input,
+  );
+
+  return response.data;
 }

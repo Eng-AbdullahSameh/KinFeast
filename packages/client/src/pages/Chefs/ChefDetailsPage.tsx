@@ -13,9 +13,9 @@ import {
   Globe,
   Heart,
   Loader2,
-  Mail,
   MapPin,
   RefreshCw,
+  Send,
   Share2,
   Sparkles,
   Utensils,
@@ -25,7 +25,13 @@ import {
 
 import { FaInstagram } from "react-icons/fa";
 
-import { useCallback, useEffect, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useState,
+  type ChangeEvent,
+  type FormEvent,
+} from "react";
 
 import { recordChefProfileView } from "../../api/analytics.api";
 import { Link, useParams } from "react-router-dom";
@@ -34,6 +40,7 @@ import {
   followChef,
   getChefByUsername,
   getFollowStatus,
+  sendChefMessage,
   unfollowChef,
   type ChefDetails,
   type ChefRecipe,
@@ -67,6 +74,19 @@ function ChefDetailsPage() {
   const [followError, setFollowError] = useState("");
   const [shareMessage, setShareMessage] = useState("");
   const [copied, setCopied] = useState(false);
+
+  const [messageForm, setMessageForm] = useState({
+    name: "",
+    email: "",
+    message: "",
+    website: "",
+  });
+  const [messageErrors, setMessageErrors] = useState<Record<string, string>>(
+    {},
+  );
+  const [isSendingMessage, setIsSendingMessage] = useState(false);
+  const [messageSent, setMessageSent] = useState(false);
+  const [messageError, setMessageError] = useState("");
 
   const isOwnProfile =
     Boolean(chef) && String(user?.id) === String(chef?.id);
@@ -370,6 +390,89 @@ function ChefDetailsPage() {
     </div>
   );
 
+  const messageFieldClass =
+    "w-full rounded-xl border bg-white px-4 py-3 text-sm text-stone-900 outline-none transition placeholder:text-stone-400 focus:border-orange-400 focus:ring-4 focus:ring-orange-500/10 dark:bg-stone-950 dark:text-white dark:placeholder:text-stone-500";
+
+  const updateMessageField = (
+    event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>,
+  ) => {
+    const { name, value } = event.target;
+
+    setMessageForm((current) => ({
+      ...current,
+      [name]: value,
+    }));
+
+    setMessageErrors((current) => ({
+      ...current,
+      [name]: "",
+    }));
+
+    setMessageError("");
+  };
+
+  const validateMessageForm = () => {
+    const nextErrors: Record<string, string> = {};
+
+    if (!messageForm.name.trim()) {
+      nextErrors.name = t.contactForm.validation.name;
+    }
+
+    if (!messageForm.email.trim()) {
+      nextErrors.email = t.contactForm.validation.emailRequired;
+    } else if (!/^\S+@\S+\.\S+$/.test(messageForm.email.trim())) {
+      nextErrors.email = t.contactForm.validation.emailInvalid;
+    }
+
+    if (!messageForm.message.trim()) {
+      nextErrors.message = t.contactForm.validation.message;
+    }
+
+    setMessageErrors(nextErrors);
+
+    return Object.keys(nextErrors).length === 0;
+  };
+
+  const handleSendMessage = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+
+    setMessageSent(false);
+    setMessageError("");
+
+    if (!username?.trim() || !validateMessageForm()) {
+      return;
+    }
+
+    setIsSendingMessage(true);
+
+    try {
+      await sendChefMessage(username, {
+        name: messageForm.name.trim(),
+        email: messageForm.email.trim(),
+        message: messageForm.message.trim(),
+        website: messageForm.website,
+      });
+
+      setMessageForm({ name: "", email: "", message: "", website: "" });
+      setMessageErrors({});
+      setMessageSent(true);
+    } catch (error: unknown) {
+      const status = axios.isAxiosError(error)
+        ? error.response?.status
+        : undefined;
+
+      setMessageError(
+        status === 429
+          ? t.contactForm.rateLimited
+          : status === 404 || status === 503
+            ? t.contactForm.unavailable
+            : t.contactForm.error,
+      );
+    } finally {
+      setIsSendingMessage(false);
+    }
+  };
+
   const recipeCard = (recipe: ChefRecipe, featured = false) => (
     <article
       key={recipe.id}
@@ -542,10 +645,11 @@ function ChefDetailsPage() {
     Boolean(chef.certifications?.some((item) => item.trim())) ||
     Boolean(chef.achievements?.some((item) => item.trim()));
 
-  const hasContact =
-    Boolean(chef.contact_email?.trim()) ||
-    Boolean(websiteUrl) ||
-    Boolean(instagramUrl);
+  const hasContact = Boolean(websiteUrl) || Boolean(instagramUrl);
+
+  // The address itself never reaches the browser; the server only says whether
+  // this chef takes messages, and the block stays away when they do not.
+  const acceptsMessages = chef.accepts_messages === true;
 
   return (
     <div className="min-h-screen bg-stone-50 text-stone-900 dark:bg-stone-950 dark:text-stone-100">
@@ -813,6 +917,193 @@ function ChefDetailsPage() {
               </section>
             )}
 
+            {acceptsMessages && (
+              <section aria-labelledby="chef-message-heading">
+                {sectionHeading(
+                  "chef-message-heading",
+                  t.contactForm.eyebrow,
+                  t.contactForm.title,
+                  t.contactForm.description,
+                )}
+
+                <div className="rounded-3xl border border-stone-200 bg-white p-5 shadow-sm dark:border-stone-800 dark:bg-stone-900 sm:p-7">
+                  {messageSent ? (
+                    <div role="status" className="flex flex-col items-center justify-center py-8 text-center">
+                      <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-600 dark:bg-emerald-950/40 dark:text-emerald-400">
+                        <CheckCircle2 size={28} aria-hidden="true" />
+                      </span>
+                      <h3 className="mt-4 text-lg font-extrabold text-stone-950 dark:text-white">
+                        {t.contactForm.successTitle}
+                      </h3>
+                      <p className="mt-2 max-w-md text-sm leading-7 text-stone-600 dark:text-stone-400">
+                        {t.contactForm.successDescription}
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() => setMessageSent(false)}
+                        className="mt-5 inline-flex min-h-10 items-center justify-center rounded-xl border border-stone-200 px-4 py-2 text-sm font-bold text-stone-700 transition hover:border-orange-300 hover:text-orange-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 dark:border-stone-700 dark:text-stone-200 dark:hover:border-orange-800 dark:hover:text-orange-400"
+                      >
+                        {t.contactForm.sendAnother}
+                      </button>
+                    </div>
+                  ) : (
+                    <form onSubmit={handleSendMessage} noValidate>
+                      <div className="grid gap-4 sm:grid-cols-2">
+                        <label className="block">
+                          <span className="mb-2 block text-sm font-bold text-stone-800 dark:text-stone-200">
+                            {t.contactForm.nameLabel}
+                          </span>
+                          <input
+                            name="name"
+                            type="text"
+                            value={messageForm.name}
+                            onChange={updateMessageField}
+                            placeholder={t.contactForm.namePlaceholder}
+                            autoComplete="name"
+                            maxLength={100}
+                            aria-invalid={Boolean(messageErrors.name)}
+                            aria-describedby={
+                              messageErrors.name
+                                ? "chef-message-name-error"
+                                : undefined
+                            }
+                            className={`${messageFieldClass} ${
+                              messageErrors.name
+                                ? "border-red-400 dark:border-red-500"
+                                : "border-stone-200 dark:border-stone-700"
+                            }`}
+                          />
+                          {messageErrors.name && (
+                            <span
+                              id="chef-message-name-error"
+                              role="alert"
+                              className="mt-1.5 block text-xs font-semibold text-red-600 dark:text-red-400"
+                            >
+                              {messageErrors.name}
+                            </span>
+                          )}
+                        </label>
+
+                        <label className="block">
+                          <span className="mb-2 block text-sm font-bold text-stone-800 dark:text-stone-200">
+                            {t.contactForm.emailLabel}
+                          </span>
+                          <input
+                            name="email"
+                            type="email"
+                            value={messageForm.email}
+                            onChange={updateMessageField}
+                            placeholder={t.contactForm.emailPlaceholder}
+                            autoComplete="email"
+                            dir="ltr"
+                            maxLength={254}
+                            aria-invalid={Boolean(messageErrors.email)}
+                            aria-describedby={
+                              messageErrors.email
+                                ? "chef-message-email-error"
+                                : undefined
+                            }
+                            className={`${messageFieldClass} ${
+                              messageErrors.email
+                                ? "border-red-400 dark:border-red-500"
+                                : "border-stone-200 dark:border-stone-700"
+                            }`}
+                          />
+                          {messageErrors.email && (
+                            <span
+                              id="chef-message-email-error"
+                              role="alert"
+                              className="mt-1.5 block text-xs font-semibold text-red-600 dark:text-red-400"
+                            >
+                              {messageErrors.email}
+                            </span>
+                          )}
+                        </label>
+                      </div>
+
+                      <label className="mt-4 block">
+                        <span className="mb-2 block text-sm font-bold text-stone-800 dark:text-stone-200">
+                          {t.contactForm.messageLabel}
+                        </span>
+                        <textarea
+                          name="message"
+                          value={messageForm.message}
+                          onChange={updateMessageField}
+                          placeholder={t.contactForm.messagePlaceholder}
+                          rows={5}
+                          maxLength={2000}
+                          aria-invalid={Boolean(messageErrors.message)}
+                          aria-describedby={
+                            messageErrors.message
+                              ? "chef-message-message-error"
+                              : undefined
+                          }
+                          className={`${messageFieldClass} resize-y ${
+                            messageErrors.message
+                              ? "border-red-400 dark:border-red-500"
+                              : "border-stone-200 dark:border-stone-700"
+                          }`}
+                        />
+                        {messageErrors.message && (
+                          <span
+                            id="chef-message-message-error"
+                            role="alert"
+                            className="mt-1.5 block text-xs font-semibold text-red-600 dark:text-red-400"
+                          >
+                            {messageErrors.message}
+                          </span>
+                        )}
+                      </label>
+
+                      {/* Honeypot: hidden from people, filled by bots. */}
+                      <div className="hidden" aria-hidden="true">
+                        <label>
+                          Website
+                          <input
+                            name="website"
+                            type="text"
+                            value={messageForm.website}
+                            onChange={updateMessageField}
+                            tabIndex={-1}
+                            autoComplete="off"
+                          />
+                        </label>
+                      </div>
+
+                      {messageError && (
+                        <p
+                          role="alert"
+                          className="mt-4 rounded-xl bg-red-50 px-4 py-3 text-sm font-semibold text-red-700 dark:bg-red-950/40 dark:text-red-300"
+                        >
+                          {messageError}
+                        </p>
+                      )}
+
+                      <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                        <p className="max-w-md text-xs leading-6 text-stone-500 dark:text-stone-400">
+                          {t.contactForm.privacyNote}
+                        </p>
+                        <button
+                          type="submit"
+                          disabled={isSendingMessage}
+                          className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-orange-700 px-5 py-3 text-sm font-bold text-white transition hover:bg-orange-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-70 dark:focus-visible:ring-offset-stone-900"
+                        >
+                          {isSendingMessage ? (
+                            <Loader2 size={17} className="animate-spin" aria-hidden="true" />
+                          ) : (
+                            <Send size={17} aria-hidden="true" />
+                          )}
+                          {isSendingMessage
+                            ? t.contactForm.sending
+                            : t.contactForm.submit}
+                        </button>
+                      </div>
+                    </form>
+                  )}
+                </div>
+              </section>
+            )}
+
             {hasContact && (
               <section aria-labelledby="connect-heading">
                 {sectionHeading(
@@ -823,22 +1114,6 @@ function ChefDetailsPage() {
                 )}
 
                 <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-                  {chef.contact_email?.trim() && (
-                    <a
-                      href={`mailto:${chef.contact_email.trim()}`}
-                      className="group flex min-h-20 items-center gap-3 rounded-2xl border border-stone-200 bg-white p-4 transition hover:border-orange-300 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 dark:border-stone-800 dark:bg-stone-900 dark:hover:border-orange-800"
-                    >
-                      <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-orange-50 text-orange-600 dark:bg-orange-950/50 dark:text-orange-300">
-                        <Mail size={20} aria-hidden="true" />
-                      </span>
-                      <span className="min-w-0 flex-1">
-                        <span className="block text-sm font-extrabold text-stone-900 dark:text-white">{t.email}</span>
-                        <span className="mt-1 block truncate text-xs text-stone-500 dark:text-stone-400">{chef.contact_email.trim()}</span>
-                      </span>
-                      <ArrowUpRight size={16} className="shrink-0 text-stone-400 transition group-hover:text-orange-500" aria-hidden="true" />
-                    </a>
-                  )}
-
                   {websiteUrl && (
                     <a
                       href={websiteUrl}
